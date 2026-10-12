@@ -1,8 +1,11 @@
 # Flow
 
-Mises à jour de Flow, développé par Nitarii.
+Projects and tasks, kept on your PC. Made by Nitarii.
 
-Dans Flow : **Options → Mises à jour**.
+**[Download Flow for Windows](https://github.com/Nitarii/FlowUpdater/releases/download/v9.4.0/flow-9.4.0-windows-x64.zip)**
 
-Les versions sont disponibles dans [Releases](https://github.com/Nitarii/FlowUpdater/releases).
-Les projets et les préférences restent sur le PC.
+Extract the ZIP and open `flow.exe`. No installation needed.
+
+English and French. Updates are available in **Options → Updates**.
+
+[All releases](https://github.com/Nitarii/FlowUpdater/releases)

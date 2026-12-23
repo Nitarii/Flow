@@ -1,11 +1,11 @@
 # Flow
 
-Projects and tasks, kept on your PC. Made by Nitarii.
+A task board and a freeform canvas. Made by Nitarii.
 
-**[Download Flow for Windows](https://github.com/Nitarii/Flow/releases/download/v9.4.1/flow-9.4.1-windows-x64.zip)**
+**[Download for Windows](https://github.com/Nitarii/Flow/releases/download/v10.0.0/flow-10.0.0-windows-x64.zip)** · **[Open on mobile](https://nitarii.github.io/Flow/mobile/)**
 
-Extract the ZIP and open `flow.exe`. No installation needed.
+On Windows, unzip and open `flow.exe`. On Android, open in Chrome and add to your home screen.
 
-English and French. Updates are available in **Options → Updates**.
+Works offline. Optional sync uses your own private GitHub repo.
 
 [All releases](https://github.com/Nitarii/Flow/releases)

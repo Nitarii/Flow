@@ -1,0 +1,340 @@
+<!doctype html>
+<html lang="fr" data-theme="classic-dark" data-ui="classic">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="color-scheme" content="dark light" />
+  <meta name="theme-color" content="#111318" />
+  <title data-i18n="Flow — Gestionnaire de projets local">Flow — Gestionnaire de projets local</title>
+  <link rel="manifest" href="manifest.webmanifest" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://api.github.com; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'"/>
+  <meta name="referrer" content="no-referrer"/>
+  <link rel="icon" href="assets/flow-logo.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="assets/icon-192.png" />
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="studio.css" />
+</head>
+<body>
+  <div class="cyber-grid" aria-hidden="true"></div>
+  <div class="glitch-overlay" aria-hidden="true"></div>
+  <div class="peaceful-vines" aria-hidden="true">
+    <span class="vine vine-1"></span>
+    <span class="vine vine-2"></span>
+    <span class="vine vine-3"></span>
+    <span class="vine vine-4"></span>
+  </div>
+  <div id="ambientParticles" class="ambient-particles" aria-hidden="true"></div>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand-row">
+        <div class="brand-mark" aria-hidden="true">
+          <img src="assets/flow-logo.svg" width="36" height="36" alt="" />
+        </div>
+        <div>
+          <div class="brand-name">Flow</div>
+          <div class="brand-subtitle" data-i18n="ESPACE DE PROJETS">ESPACE DE PROJETS</div>
+        </div>
+        <button class="icon-button mobile-only" id="closeSidebarBtn" type="button" aria-label="Fermer le menu" data-i18n-aria-label="Fermer le menu">×</button>
+      </div>
+
+      <button class="primary-button full-width" id="newProjectBtn" type="button">
+        <span class="btn-icon">＋</span>
+        <span data-i18n="Nouveau projet">Nouveau projet</span>
+      </button>
+
+      <div class="sidebar-section">
+        <div class="section-label-row">
+          <span class="section-label" data-i18n="PROJETS">PROJETS</span>
+          <span id="projectCountBadge" class="count-badge">0</span>
+        </div>
+        <nav id="projectList" class="project-list" aria-label="Liste des projets" data-i18n-aria-label="Liste des projets"></nav>
+      </div>
+
+      <div class="sidebar-footer">
+        <button class="ghost-button full-width compact" id="exportBtn" type="button" data-i18n="Exporter les données">Exporter les données</button>
+        <label class="ghost-button full-width compact file-label" role="button" tabindex="0" id="importLabel">
+          <span data-i18n="Importer les données">Importer les données</span>
+          <input id="importInput" type="file" accept="application/json,.json" hidden />
+        </label>
+        <div id="saveStatus" class="save-status" role="status" aria-live="polite"><span data-i18n="Données enregistrées localement">Données enregistrées localement</span></div>
+        <div class="local-note">
+          <span class="status-dot"></span>
+          <span id="localLabel" data-i18n="Données stockées uniquement sur cet appareil">Données stockées uniquement sur cet appareil</span>
+        </div>
+      </div>
+    </aside>
+
+    <main class="main-area">
+      <header class="topbar" id="nativeDragRegion">
+        <div class="topbar-left">
+          <button class="icon-button mobile-only" id="openSidebarBtn" type="button" aria-label="Ouvrir le menu" data-i18n-aria-label="Ouvrir le menu">☰</button>
+          <div class="breadcrumb">
+            <span data-i18n="Espace de travail">Espace de travail</span>
+            <span class="separator">/</span>
+            <strong id="breadcrumbProject"><span data-i18n="Projet">Projet</span></strong>
+          </div>
+        </div>
+
+        <div class="topbar-actions">
+          <div class="appearance-controls" aria-label="Apparence" data-i18n-aria-label="Apparence">
+            <div class="theme-logo-picker" role="group" aria-label="Choisir le style visuel" data-i18n-aria-label="Choisir le style visuel">
+              <button class="theme-logo-button" type="button" data-theme-choice="classic" title="Classique" data-i18n-title="Classique" aria-label="Thème Classique" data-i18n-aria-label="Thème Classique">
+                <svg class="theme-logo" viewBox="0 0 24 24" aria-hidden="true">
+                  <rect x="4" y="4" width="7" height="7" rx="2"></rect>
+                  <rect x="13" y="4" width="7" height="7" rx="2"></rect>
+                  <rect x="4" y="13" width="7" height="7" rx="2"></rect>
+                  <rect x="13" y="13" width="7" height="7" rx="2"></rect>
+                </svg>
+              </button>
+              <button class="theme-logo-button" type="button" data-theme-choice="peaceful" title="Peaceful" aria-label="Thème Peaceful" data-i18n-aria-label="Thème Peaceful">
+                <svg class="theme-logo" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M12 20v-8"></path>
+                  <path d="M12 13c-3.8.2-6.2-1.7-6.5-5.6 3.7-.2 6 1.6 6.5 5.6Z"></path>
+                  <path d="M12 10.5c.5-3.8 2.7-5.8 6.5-5.5-.2 3.8-2.7 5.7-6.5 5.5Z"></path>
+                </svg>
+              </button>
+              <button class="theme-logo-button" type="button" data-theme-choice="cyberpunk" title="Cyberpunk" aria-label="Thème Cyberpunk" data-i18n-aria-label="Thème Cyberpunk">
+                <svg class="theme-logo" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M8 4h8l4 4v8l-4 4H8l-4-4V8l4-4Z"></path>
+                  <path d="M9 9h6v6H9z"></path>
+                  <path d="M12 2v3M12 19v3M2 12h3M19 12h3"></path>
+                </svg>
+              </button>
+            </div>
+
+            <button class="tone-switch" id="toneSwitch" type="button" role="switch" aria-checked="true" aria-label="Passer en mode clair" data-i18n-aria-label="Passer en mode clair" title="Clair / sombre" data-i18n-title="Clair / sombre">
+              <span class="tone-icon tone-sun" aria-hidden="true">☀</span>
+              <span class="tone-switch-track"><span class="tone-switch-knob"></span></span>
+              <span class="tone-icon tone-moon" aria-hidden="true">☾</span>
+            </button>
+          </div>
+
+          <button class="icon-button" id="settingsBtn" type="button" title="Options" data-i18n-title="Options" aria-label="Ouvrir les options" data-i18n-aria-label="Ouvrir les options">⚙</button>
+
+          <button class="icon-button" id="commandBtn" type="button" title="Raccourcis clavier" data-i18n-title="Raccourcis clavier" aria-label="Afficher les raccourcis" data-i18n-aria-label="Afficher les raccourcis">⌘</button>
+
+          <div class="native-window-controls" id="nativeWindowControls" aria-label="Contrôles de la fenêtre" data-i18n-aria-label="Contrôles de la fenêtre">
+            <button class="window-control" id="nativeMinimizeBtn" type="button" title="Réduire" data-i18n-title="Réduire" aria-label="Réduire" data-i18n-aria-label="Réduire"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 11h10" /></svg></button>
+            <button class="window-control" id="nativeMaximizeBtn" type="button" title="Agrandir la fenêtre" data-i18n-title="Agrandir la fenêtre" aria-label="Agrandir la fenêtre" data-i18n-aria-label="Agrandir la fenêtre"><svg class="maximize-icon" viewBox="0 0 16 16" aria-hidden="true"><rect x="3.5" y="3.5" width="9" height="9" rx="1" /></svg><svg class="restore-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 5V3.5h6.5V10H11" /><rect x="3.5" y="6" width="6.5" height="6.5" rx=".5" /></svg></button>
+            <button class="window-control window-close" id="nativeCloseBtn" type="button" title="Fermer" data-i18n-title="Fermer" aria-label="Fermer" data-i18n-aria-label="Fermer"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 4 8 8m0-8-8 8" /></svg></button>
+          </div>
+        </div>
+      </header>
+
+      <div id="storageNotice" class="storage-notice hidden" role="alert">
+        <p id="storageNoticeText"></p>
+        <button id="exportRecoveryBtn" class="ghost-button compact" type="button" data-i18n="Exporter les données originales">Exporter les données originales</button>
+      </div>
+
+      <section id="emptyState" class="empty-state hidden">
+        <div class="empty-orbit" aria-hidden="true"><span></span></div>
+        <h1 data-i18n="Aucun projet">Aucun projet</h1>
+        <p data-i18n="Crée ton premier espace de travail pour commencer à organiser tes étapes.">Crée ton premier espace de travail pour commencer à organiser tes étapes.</p>
+        <button class="primary-button" id="emptyCreateBtn" type="button" data-i18n="Créer un projet">Créer un projet</button>
+        <div class="first-actions">
+          <button type="button" class="ghost-button" id="firstSync" data-i18n="Relier un appareil">Relier un appareil</button>
+          <button type="button" class="ghost-button" id="firstImport" data-i18n="Importer les données">Importer les données</button>
+        </div>
+      </section>
+
+      <section id="workspace" class="workspace">
+        <div class="project-hero">
+          <div class="project-title-wrap">
+            <div class="project-kicker">
+              <span class="project-accent-dot" id="projectAccentDot"></span>
+              <span data-i18n="PROJET ACTIF">PROJET ACTIF</span>
+            </div>
+            <div class="title-row">
+              <div>
+                <h1 id="projectTitle"><span data-i18n="Projet">Projet</span></h1>
+                <p id="projectDescription" class="project-description"></p>
+              </div>
+              <div class="title-actions">
+                <button class="ghost-button compact" id="editProjectBtn" type="button" data-i18n="Modifier">Modifier</button>
+                <button class="danger-button compact" id="deleteProjectBtn" type="button" data-i18n="Supprimer">Supprimer</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="progress-panel">
+            <div class="progress-copy">
+              <span data-i18n="Progression globale">Progression globale</span>
+              <strong id="projectProgressText">0%</strong>
+            </div>
+            <div class="progress-track" aria-label="Progression du projet" data-i18n-aria-label="Progression du projet">
+              <div id="projectProgressBar" class="progress-fill"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="stats-grid">
+          <article class="stat-card">
+            <span class="stat-label" data-i18n="TÂCHES">TÂCHES</span>
+            <strong id="statTasks">0</strong>
+            <span class="stat-meta" data-i18n="au total">au total</span>
+          </article>
+          <article class="stat-card">
+            <span class="stat-label" data-i18n="TERMINÉES">TERMINÉES</span>
+            <strong id="statDone">0</strong>
+            <span id="statDoneMeta" class="stat-meta"><span data-i18n="0% du projet">0% du projet</span></span>
+          </article>
+          <article class="stat-card">
+            <span class="stat-label" data-i18n="EN COURS">EN COURS</span>
+            <strong id="statInProgress">0</strong>
+            <span class="stat-meta" data-i18n="tâches actives">tâches actives</span>
+          </article>
+          <article class="stat-card">
+            <span class="stat-label" data-i18n="DEADLINE">DEADLINE</span>
+            <strong id="statDeadline">—</strong>
+            <span id="statDeadlineMeta" class="stat-meta"><span data-i18n="aucune échéance">aucune échéance</span></span>
+          </article>
+        </div>
+
+        <div class="toolbar">
+          <div class="mode-tabs">
+            <button type="button" id="columnsMode" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M3 4h4v16H3zM10 4h4v11h-4zM17 4h4v14h-4z"/></svg><span data-i18n="Colonnes">Colonnes</span></button>
+            <button type="button" id="mapMode" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="2" y="3" width="8" height="7" rx="2"/><rect x="14" y="14" width="8" height="7" rx="2"/><path d="M6 10v5q0 3 3 3h5"/></svg><span data-i18n="Tableau libre">Tableau libre</span></button>
+          </div>
+          <div class="search-wrap">
+            <span class="search-icon">⌕</span>
+            <input id="searchInput" type="search" placeholder="Rechercher une tâche…" data-i18n-placeholder="Rechercher une tâche…" autocomplete="off" />
+          </div>
+          <div class="toolbar-group">
+            <select id="priorityFilter" class="select-control" aria-label="Filtrer par priorité" data-i18n-aria-label="Filtrer par priorité">
+              <option value="all" data-i18n="Toutes priorités">Toutes priorités</option>
+              <option value="high" data-i18n="Haute">Haute</option>
+              <option value="medium" data-i18n="Moyenne">Moyenne</option>
+              <option value="low" data-i18n="Basse">Basse</option>
+            </select>
+            <button class="primary-button compact" id="newTaskBtn" type="button">
+              <span class="btn-icon">＋</span>
+              <span data-i18n="Nouvelle tâche">Nouvelle tâche</span>
+            </button>
+          </div>
+        </div>
+
+        <form id="quickIdea">
+          <input id="ideaText" required maxlength="120" type="text" enterkeyhint="send" autocomplete="off" data-i18n-placeholder="Noter une idée…" data-i18n-aria-label="Noter une idée…"/>
+          <button class="primary-button compact" data-i18n-aria-label="Ajouter une tâche">＋</button>
+        </form>
+        <section id="studio" class="hidden">
+          <div id="surface" tabindex="0" data-i18n-aria-label="Tableau libre">
+            <div id="plane"><svg id="ink" width="1" height="1" overflow="visible"></svg><div id="nodes"></div></div>
+          </div>
+          <div id="tools"></div>
+          <div id="mapHint" role="status"></div>
+          <div id="zoomTools"><button id="zoomOut" data-i18n-aria-label="Zoom arrière">−</button><button id="fit" data-i18n-title="Tout afficher">100%</button><button id="zoomIn" data-i18n-aria-label="Zoom avant">+</button></div>
+        </section>
+        <div id="board" class="board" aria-label="Tableau Kanban" data-i18n-aria-label="Tableau Kanban"></div>
+      </section>
+    </main>
+  </div>
+
+  <div id="modalBackdrop" class="modal-backdrop hidden" role="presentation">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <div class="modal-header">
+        <div>
+          <div class="modal-kicker" id="modalKicker"><span data-i18n="ÉDITION">ÉDITION</span></div>
+          <h2 id="modalTitle"><span data-i18n="Titre">Titre</span></h2>
+        </div>
+        <button class="icon-button" id="closeModalBtn" type="button" aria-label="Fermer" data-i18n-aria-label="Fermer">×</button>
+      </div>
+      <form id="modalForm" class="modal-form"></form>
+    </div>
+  </div>
+
+  <div id="shortcutsPanel" class="shortcut-panel hidden">
+    <div class="shortcut-header">
+      <strong data-i18n="Raccourcis">Raccourcis</strong>
+      <button class="icon-button" id="closeShortcutsBtn" type="button" aria-label="Fermer les raccourcis" data-i18n-aria-label="Fermer les raccourcis">×</button>
+    </div>
+    <div class="shortcut-row"><span data-i18n="Nouvelle tâche">Nouvelle tâche</span><kbd>Ctrl</kbd><span>+</span><kbd>N</kbd></div>
+    <div class="shortcut-row"><span data-i18n="Nouveau projet">Nouveau projet</span><kbd>Ctrl</kbd><span>+</span><kbd>Shift</kbd><span>+</span><kbd>N</kbd></div>
+    <div class="shortcut-row"><span data-i18n="Fermer une fenêtre">Fermer une fenêtre</span><kbd>Esc</kbd></div>
+    <div class="shortcut-row"><span data-i18n="Rechercher">Rechercher</span><kbd>/</kbd></div>
+    <div class="shortcut-row"><span data-i18n="Plein écran">Plein écran</span><kbd>F11</kbd></div>
+  </div>
+
+  <div id="settingsPanel" class="settings-panel hidden" role="dialog" aria-modal="false" aria-labelledby="settingsPanelTitle">
+    <div class="settings-header">
+      <div>
+        <span class="settings-kicker" data-i18n="OPTIONS">OPTIONS</span>
+        <strong id="settingsPanelTitle" data-i18n="Préférences">Préférences</strong>
+      </div>
+      <button class="icon-button" id="closeSettingsBtn" type="button" aria-label="Fermer les options" data-i18n-aria-label="Fermer les options">×</button>
+    </div>
+
+    <details class="sync-settings">
+      <summary><span data-i18n="Synchronisation">Synchronisation</span> <small id="syncStatus" role="status"></small></summary>
+      <form id="pair" autocomplete="off">
+        <p data-i18n="Relie tes appareils avec un dépôt GitHub privé dédié. Tous les projets et fichiers seront chiffrés avant l’envoi.">Relie tes appareils avec un dépôt GitHub privé dédié. Tous les projets et fichiers seront chiffrés avant l’envoi.</p>
+        <label><span data-i18n="Dépôt privé">Dépôt privé</span><input id="repo" required placeholder="username/FlowSync" autocapitalize="off" spellcheck="false"></label>
+        <label><span data-i18n="Jeton GitHub">Jeton GitHub</span><input id="token" type="password" required placeholder="github_pat_…" autocomplete="off"></label>
+        <p><a target="_blank" rel="noopener noreferrer" href="https://github.com/settings/personal-access-tokens/new?name=FlowSync&amp;contents=write" data-i18n="Créer un jeton">Créer un jeton</a> · <span data-i18n="Limite-le à ce dépôt avec Contents en lecture et écriture.">Limite-le à ce dépôt avec Contents en lecture et écriture.</span></p>
+        <label><span data-i18n="Phrase secrète commune (12 caractères minimum)">Phrase secrète commune (12 caractères minimum)</span><input id="phrase" type="password" autocomplete="new-password" minlength="12" required></label>
+        <p data-i18n="Utilise la même phrase sur chaque appareil et conserve-la. Les accès restent sur cet appareil.">Utilise la même phrase sur chaque appareil et conserve-la. Les accès restent sur cet appareil.</p>
+        <button class="primary-button compact" data-i18n="Relier et fusionner les projets">Relier et fusionner les projets</button>
+      </form>
+      <div id="linked" hidden><p id="repoLabel"></p><button class="ghost-button compact" id="syncNow" data-i18n="Synchroniser">Synchroniser</button> <button class="danger-button compact" id="unlink" data-i18n="Dissocier">Dissocier</button></div>
+      <p id="syncDetail" role="status"></p>
+    </details>
+    <div class="settings-language">
+      <label class="settings-copy" for="languageSelect"><strong data-i18n="Langue">Langue</strong><span data-i18n="Suit la langue du système. Le français et l’anglais sont disponibles.">Suit la langue du système. Le français et l’anglais sont disponibles.</span></label>
+      <select id="languageSelect" class="select-control"><option value="auto" data-i18n="Automatique (langue du PC)">Automatique (langue du PC)</option><option value="fr" data-i18n="Français">Français</option><option value="en" data-i18n="English">English</option></select>
+    </div>
+    <div class="settings-row">
+      <div class="settings-copy">
+        <strong data-i18n="Effets visuels &amp; animations">Effets visuels & animations</strong>
+        <span data-i18n="Active les pétales et feuilles, glitchs, halos, mouvements décoratifs et transitions de l’interface.">Active les pétales et feuilles, glitchs, halos, mouvements décoratifs et transitions de l’interface.</span>
+      </div>
+      <button class="settings-toggle" id="visualEffectsSwitch" type="button" role="switch" aria-checked="true" aria-label="Activer ou désactiver les effets visuels et animations" data-i18n-aria-label="Activer ou désactiver les effets visuels et animations">
+        <span class="settings-toggle-track"><span class="settings-toggle-knob"></span></span>
+      </button>
+    </div>
+
+    <div class="settings-note" data-i18n="Désactivé : l’interface et toutes les fonctions restent identiques, mais les décorations animées sont supprimées et les transitions deviennent instantanées.">
+      Désactivé : l’interface et toutes les fonctions restent identiques, mais les décorations animées sont supprimées et les transitions deviennent instantanées.
+    </div>
+
+    <div class="settings-divider"></div>
+
+    <div class="settings-update-block hidden">
+      <div class="settings-copy">
+        <strong data-i18n="Mises à jour">Mises à jour</strong>
+      </div>
+      <dl class="update-versions">
+        <div><dt data-i18n="Version actuelle">Version actuelle</dt><dd id="updateCurrentVersion">—</dd></div>
+        <div><dt data-i18n="Dernière version">Dernière version</dt><dd id="updateLatestVersion">—</dd></div>
+      </dl>
+      <p id="updateStatus" class="update-status" role="status" aria-live="polite"></p>
+      <progress id="updateProgress" class="update-progress hidden" max="100" value="0"></progress>
+      <div class="update-actions">
+        <button class="ghost-button compact" id="checkUpdatesBtn" type="button" data-update-action="check" data-i18n="Vérifier les mises à jour">Vérifier les mises à jour</button>
+        <button class="primary-button compact hidden" id="installUpdateBtn" type="button" data-update-action="download" data-i18n="Mettre à jour">Mettre à jour</button>
+      </div>
+      <details id="updateNotes" class="update-notes hidden"><summary data-i18n="Nouveautés">Nouveautés</summary><p id="updateNotesText"></p></details>
+    </div>
+  </div>
+
+  <aside id="updateNotification" class="update-notification hidden" aria-live="polite" aria-labelledby="updateNotificationTitle">
+    <div class="update-notification-header"><strong id="updateNotificationTitle"></strong><button class="icon-button" type="button" data-update-action="later" aria-label="Fermer" data-i18n-aria-label="Fermer">×</button></div>
+    <p id="updateNotificationText"></p>
+    <div class="update-actions"><button class="ghost-button compact" id="notificationNotesBtn" type="button" data-update-action="notes" data-i18n="Nouveautés">Nouveautés</button><button class="ghost-button compact" type="button" data-update-action="later" data-i18n="Plus tard">Plus tard</button><button class="primary-button compact" id="notificationUpdateBtn" type="button"></button></div>
+  </aside>
+
+  <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+  <script src="i18n.js"></script>
+  <script src="mobile.js"></script>
+  <script src="attachments.js"></script>
+  <script src="data.js"></script>
+  <script src="version.js"></script>
+
+  <script src="task-drag.js"></script>
+  <script src="attachment-editor.js"></script>
+  <script src="project-order.js"></script>
+  <script src="studio.js"></script>
+  <script src="sync.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

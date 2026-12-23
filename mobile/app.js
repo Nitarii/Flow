@@ -388,7 +388,7 @@
     refs.searchInput.value = "";
     refs.priorityFilter.value = "all";
     render();
-    if (window.innerWidth <= 860) {refs.sidebar.classList.remove("open");window.scrollTo(0,0);refs.board.scrollLeft=0;}
+    if (window.innerWidth <= 860 || pocket?.compact) {refs.sidebar.classList.remove("open");window.scrollTo(0,0);refs.board.scrollLeft=0;}
   }
 
   function moveProject(id, targetId, after, keyboard = false) {
@@ -782,6 +782,7 @@
 
     if (!project) {
       studio.render(null,[]);
+      pocket?.update(null);
       refs.breadcrumbProject.textContent = t("Aucun projet");
       refs.board.replaceChildren();
       boardCards.clear();
@@ -877,12 +878,14 @@
   function renderBoard(project) {
     clearTimeout(searchTimer);
     const groups = groupedTasks(project);
-    if (studio.render(project,Object.values(groups).flat())) {
+    const canvas=studio.render(project,Object.values(groups).flat());
+    pocket?.update(project,groups);
+    if (canvas) {
       if(boardIdentity){boardIdentity="";boardCards.clear();refs.board.replaceChildren();}
       return;
     }
     refs.board.dataset.largeBoard = String(project.tasks.length >= 200);
-    const identity = JSON.stringify([project.id, i18n.locale]);
+    const identity = JSON.stringify([project.id, i18n.locale, pocket?.compact]);
     if (boardIdentity !== identity) {
       boardCards.clear();
       boardIdentity = identity;
@@ -942,10 +945,12 @@
       }
     }
     for (const id of boardCards.keys()) if (!visible.has(id)) boardCards.delete(id);
+    pocket?.list?.();
     if (focusedId && !focusedCard.isConnected) boardCards.get(focusedId)?.node.querySelector(".task-menu")?.focus({preventScroll:true});
   }
 
   function renderTaskCard(task) {
+    if (pocket?.compact) return pocket.card(task);
     const checklistTotal = task.checklist?.length || 0;
     const checklistDone = task.checklist?.filter(i => i.done).length || 0;
     const due = dueInfo(task.dueDate);
@@ -1474,6 +1479,7 @@
     if (project) setActiveProject(project.dataset.projectId);
   });
   refs.board.addEventListener("click", event => {
+    if (pocket?.handleCard(event)) return;
     const add = event.target.closest("[data-add-status]");
     if (add) return openTaskModal(null, add.dataset.addStatus);
     const menu = event.target.closest(".task-menu");
@@ -1507,7 +1513,7 @@
     const task={id:uid("task"),title,description:"",status:"todo",priority:"medium",dueDate:"",createdAt:Date.now(),checklist:[]};
     if(!saveProject(studio.add(p,task)))return;
     input.value="";input.blur();refs.searchInput.value="";refs.priorityFilter.value="all";
-    render();refs.board.scrollLeft=0;toast(t("Tâche créée"));
+    render();refs.board.scrollLeft=0;pocket?.showCreated(task.id);toast(t("Tâche créée"));
   };
   document.querySelector("#newProjectBtn").addEventListener("click", () => {refs.sidebar.classList.remove("open");openProjectModal();});
   document.querySelector("#emptyCreateBtn").addEventListener("click", () => openProjectModal());
@@ -1657,6 +1663,8 @@
     }, midnight - now + 50);
   }
 
+  const pocket = window.FlowPocket?.attach({t,escapeHtml,priorityLabel,projectStats,dueInfo,cachedPreview,
+    statuses:STATUSES,project:getActiveProject,moveTask,openTaskModal,render});
   if (!storageReadError && !localStorage.getItem(STORAGE_KEY)) saveState();
   render();
   if (!isNeutralinoShell) window.FlowUpdates?.browserMode();
@@ -1670,6 +1678,7 @@
     showStorageError("Un autre onglet a modifié Flow. Recharge la page avant de continuer.");
   });
   sync.start();
+  pocket?.launch();
   scheduleCalendarRefresh();
   if (migratedLegacyData) {
     setTimeout(() => toast(t("Données de ta version précédente récupérées")), 350);

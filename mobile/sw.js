@@ -1,4 +1,4 @@
-const cacheName="flow-mobile-92a0288b5b6ed009",files=["app.js", "attachments.js", "attachment-editor.js", "project-order.js", "task-drag.js", "data.js", "version.js", "studio.js", "direct.js", "peer.min.js", "sync.js", "studio.css", "i18n.js", "styles.css", "assets/flow-logo.svg", "assets/icon-192.png", "assets/icon-512.png", "index.html", "mobile.js", "manifest.webmanifest"];
+const cacheName="flow-mobile-33ca224cea8b0979",files=["app.js", "attachments.js", "attachment-editor.js", "project-order.js", "task-drag.js", "data.js", "version.js", "studio.js", "direct.js", "peer.min.js", "sync.js", "studio.css", "i18n.js", "styles.css", "assets/flow-logo.svg", "assets/icon-192.png", "assets/icon-512.png", "mobile.js", "pocket.css", "pocket.js", "index.html", "manifest.webmanifest"];
 self.addEventListener('install',event=>event.waitUntil((async()=>{
   const cache=await caches.open(cacheName);
   await cache.addAll(files.map(file=>new Request(new URL(file,self.registration.scope),{cache:"reload"})));

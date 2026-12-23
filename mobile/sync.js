@@ -209,6 +209,7 @@
       $("localLabel").textContent=config?t("Synchronisation")+" · "+label:t("Données stockées uniquement sur cet appareil");
       $("pair").hidden=!!config;$("linked").hidden=!config;
       $("repoLabel").textContent=config?.repo||"";
+      direct.render();
       $("syncNow").disabled=$("pair").querySelector("button").disabled=stage==="busy";
     }
     function show(value,reason=""){stage=value;detail=reason;render();}
@@ -217,13 +218,17 @@
       if(config && !document.hidden)timer=setTimeout(()=>run(),ms);
     }
     const channel=typeof BroadcastChannel==="function"?new BroadcastChannel("flow.link"):null;
+    const direct=FlowDirect.attach({t,read,blocked,apply,uid,device,merge,same,pack,unpack,
+      cloud:()=>!!config||!!running,notify:()=>channel?.postMessage("direct")});
     if(channel)channel.onmessage=()=>{
+      direct.reset();
       controller?.abort();
       clearTimeout(timer);
       config=null;pending=warning=false;show("off");
       start();
     };
     function dirty(){
+      if(direct.enabled)return direct.dirty();
       if(!config||applying)return;
       pending=true;show(navigator.onLine?"local":"offline");schedule(1200);
     }
@@ -276,10 +281,10 @@
           const key=Object.hasOwn(reasons,err.message)?err.message:"network";
           show("error",key);delay=key==="race"?3500:60000;
         }
-      }finally{running=null;controller=null;schedule(delay);}
+      }finally{running=null;controller=null;render();schedule(delay);}
     }
     $("pair").onsubmit=async e=>{
-      e.preventDefault();if(config||running||stage==="busy")return;
+      e.preventDefault();if(direct.enabled||config||running||stage==="busy")return;
       const repo=$("repo").value.trim();
       show("busy");
       try{await run({repo,token:$("token").value.trim(),key:await derive($("phrase").value,repo),base:[]});}
@@ -297,10 +302,15 @@
     window.addEventListener("online",()=>schedule(300));
     document.addEventListener("visibilitychange",()=>{if(!document.hidden)schedule(300);else {clearTimeout(timer);if(pending)run();}});
     async function start(){
-      try{config=await device();if(config){pending=true;run();}}
+      try{
+        const stored=await device();
+        config=stored?.direct?null:stored;
+        await direct.start(stored);
+        if(config){pending=true;run();}
+      }
       catch{show("error","store");}
     }
-    return {render,start,dirty,get enabled(){return !!config;}};
+    return {render,start,dirty,get enabled(){return direct.enabled||!!config;}};
   }
   if(typeof module!=="undefined"&&module.exports)module.exports={merge};
   else root.FlowSync={attach};

@@ -1462,7 +1462,7 @@
     open:openTaskModal,change:moveTask,refresh:render,uid});
   sync = FlowSync.attach({
     t, read:()=>state, uid,
-    blocked:()=>Boolean(otherTab || modalContext || taskSavePending || storageReadError || exportPending || importPending || taskDrag.busy || projectOrder.busy || studio.busy),
+    blocked:()=>Boolean(otherTab || document.querySelector('#ideaText').value || modalContext || taskSavePending || storageReadError || exportPending || importPending || taskDrag.busy || projectOrder.busy || studio.busy),
     apply:projects=>{
       const activeProjectId=projects.some(p=>p.id===state.activeProjectId)?state.activeProjectId:projects[0]?.id||null;
       if(!saveState({...state,activeProjectId,projects}))return false;

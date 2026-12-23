@@ -2,7 +2,7 @@ name: Publish updates
 on:
   push:
     branches: [main]
-    paths: [version.json, "mobile/**", public-key.xml, .github/workflows/deploy-pages.yml]
+    paths: [version.json, "mobile/**", "connect/**", public-key.xml, .github/workflows/deploy-pages.yml]
   workflow_dispatch:
 permissions:
   contents: read
@@ -23,7 +23,7 @@ jobs:
         run: |
           mkdir public
           cp version.json public-key.xml .nojekyll public/
-          cp -R mobile public/
+          cp -R mobile connect public/
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

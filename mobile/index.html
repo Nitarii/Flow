@@ -7,7 +7,7 @@
   <meta name="theme-color" content="#111318" />
   <title data-i18n="Flow — Gestionnaire de projets local">Flow — Gestionnaire de projets local</title>
   <link rel="manifest" href="manifest.webmanifest" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://api.github.com; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'"/>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://api.github.com wss://0.peerjs.com https://0.peerjs.com; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'"/>
   <meta name="referrer" content="no-referrer"/>
   <link rel="icon" href="assets/flow-logo.svg" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="assets/icon-192.png" />
@@ -266,6 +266,25 @@
 
     <details class="sync-settings">
       <summary><span data-i18n="Synchronisation">Synchronisation</span> <small id="syncStatus" role="status"></small></summary>
+        <div id="nearby">
+          <div id="qrStart">
+            <p data-i18n="Ouvre Flow sur les deux appareils pour synchroniser tes projets et fichiers.">Ouvre Flow sur les deux appareils pour synchroniser tes projets et fichiers.</p>
+            <button type="button" class="primary-button full-width" id="showQR" data-i18n="Afficher le QR code">Afficher le QR code</button>
+            <p id="scanHelp" hidden data-i18n="Sur le PC, ouvre Options → Synchronisation. Scanne le QR code avec l’appareil photo du téléphone.">Sur le PC, ouvre Options → Synchronisation. Scanne le QR code avec l’appareil photo du téléphone.</p>
+          </div>
+          <div id="qrInvite" hidden>
+            <p data-i18n="Scanne avec l’appareil photo du téléphone. Ce code donne accès à tous tes projets et fichiers.">Scanne avec l’appareil photo du téléphone. Ce code donne accès à tous tes projets et fichiers.</p>
+            <canvas id="deviceQR" data-i18n-aria-label="QR code de connexion"></canvas>
+            <div class="qr-actions"><span id="qrTime"></span><button type="button" id="cancelQR" class="ghost-button compact" data-i18n="Annuler">Annuler</button></div>
+          </div>
+          <div id="directActions" hidden>
+            <p id="directInfo"></p>
+            <div class="qr-actions"><button type="button" id="retryQR" class="ghost-button compact" data-i18n="Reconnecter">Reconnecter</button><button type="button" id="forgetQR" class="danger-button compact" data-i18n="Dissocier">Dissocier</button></div>
+          </div>
+          <p id="directMessage" role="status"></p>
+          <small data-i18n="Connexion via PeerJS. Les projets sont chiffrés entre tes appareils.">Connexion via PeerJS. Les projets sont chiffrés entre tes appareils.</small>
+        </div>
+        <details id="manualSync"><summary data-i18n="Configurer GitHub">Configurer GitHub</summary>
       <form id="pair" autocomplete="off">
         <p data-i18n="Relie tes appareils avec un dépôt GitHub privé dédié. Tous les projets et fichiers seront chiffrés avant l’envoi.">Relie tes appareils avec un dépôt GitHub privé dédié. Tous les projets et fichiers seront chiffrés avant l’envoi.</p>
         <label><span data-i18n="Dépôt privé">Dépôt privé</span><input id="repo" required placeholder="username/FlowSync" autocapitalize="off" spellcheck="false"></label>
@@ -275,6 +294,7 @@
         <p data-i18n="Utilise la même phrase sur chaque appareil et conserve-la. Les accès restent sur cet appareil.">Utilise la même phrase sur chaque appareil et conserve-la. Les accès restent sur cet appareil.</p>
         <button class="primary-button compact" data-i18n="Relier et fusionner les projets">Relier et fusionner les projets</button>
       </form>
+        </details>
       <div id="linked" hidden><p id="repoLabel"></p><button class="ghost-button compact" id="syncNow" data-i18n="Synchroniser">Synchroniser</button> <button class="danger-button compact" id="unlink" data-i18n="Dissocier">Dissocier</button></div>
       <p id="syncDetail" role="status"></p>
     </details>
@@ -334,6 +354,7 @@
   <script src="attachment-editor.js"></script>
   <script src="project-order.js"></script>
   <script src="studio.js"></script>
+  <script src="direct.js"></script>
   <script src="sync.js"></script>
   <script src="app.js"></script>
 </body>

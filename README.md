@@ -6,6 +6,8 @@ An offline workspace for tasks, lists and notes. Made by Nitarii.
 
 On Windows, unzip and open `flow.exe`. On Android, open Flow in a regular Chrome tab and tap **Install**. If Chrome does not show the system prompt, use **⋮ → Install and create shortcut → Install**. Some versions call this **Add to Home screen**. On iOS use **Share → Add to Home Screen** in Safari. The features below apply to the installable app in `mobile/`. The downloadable Windows release has a separate build.
 
+If Android accepts an installation but the icon never appears or Chrome cannot launch it, open [Flow in the browser](https://nitarii.github.io/Flow/connect/web/) in the same Chrome profile. Use **⋮ → Install and create shortcut → Create shortcut → Add** to add an icon that opens in Chrome. This route shares local project storage with the web app. Clearing site data can remove your work.
+
 ## Get started
 
 - Tap **Flow** to reach Home. Search across projects, cards, labels, subtasks and pages. **Today** and **Due dates** show unfinished work.
@@ -60,6 +62,6 @@ npm install --prefix "$test_dir" playwright
 NODE_PATH="$test_dir/node_modules" node tests/browser.cjs
 ```
 
-Override `FLOW_URL` for a different local server path or `CHROMIUM` for an existing browser executable. When updating offline assets, bump the cache name in `mobile/sw.js` and include any new files.
+To also exercise the shortcut, serve `mobile/` and `connect/` as siblings and set `FLOW_URL` to the local URL ending in `/mobile/`. Override `FLOW_URL` for a different local server path or `CHROMIUM` for an existing browser executable. When updating offline assets, bump the cache name in `mobile/sw.js` and include any new files.
 
 [All releases](https://github.com/Nitarii/Flow/releases)

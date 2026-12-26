@@ -5,7 +5,7 @@
 }
 #installFlow{min-height:40px;padding:0 12px;border-radius:22px;font-size:13px;font-weight:650;color:var(--text);border:1px solid var(--border-strong);background:var(--panel)}
 #installFlow svg{width:17px}
-html.installed #installFlow{display:none}
+html:is(.standalone,.browser-only) #installFlow{display:none}
 .plain{height:44px;width:44px;color:var(--text-soft);border-radius:16px}
 #phoneDialog{background:var(--bg-elevated);color:var(--text);width:min(100%,520px);margin:auto auto 0;border:none;border-top:1px solid var(--border-strong);border-radius:26px 26px 0 0;padding:18px 22px max(26px,env(safe-area-inset-bottom));max-height:85dvh;font-size:16px}
 #phoneDialog::backdrop{background:#050914aa}

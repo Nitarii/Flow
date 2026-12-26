@@ -64,11 +64,52 @@ async function installation(browser) {
   assert.equal(await p.evaluate(()=>window.promptInvocations),1);
   await offer("accepted");
   await p.tap("#installPrompt");
-  await p.waitForSelector(".install-finished");
-  assert.equal(await p.isVisible("#installFlow"),false);
+  await p.waitForSelector(".install-pending");
+  assert.doesNotMatch(await p.innerText(".install-guide"),/Flow est installée/);
+  assert.ok(await p.isVisible(".install-recovery a"));
+  // Android may fire appinstalled before it has finished creating a WebAPK.
+  await p.evaluate(()=>window.dispatchEvent(new Event("appinstalled")));
+  assert.ok(await p.isVisible("#installFlow"));
   assert.equal(await p.evaluate(()=>window.promptInvocations),2);
   await p.tap(".install-guide [data-close]");
   assert.ok(await p.isVisible("#projectChecklist"));
+  await p.tap("#installFlow");
+  await p.waitForSelector(".install-recovery a");
+  await offer("dismissed");
+  assert.equal(await p.isVisible(".install-pending"),false);
+  assert.ok(await p.isVisible("#installPrompt"));
+  await p.tap("#installPrompt");
+  await p.tap(".install-guide [data-close]");
+  await offer("accepted");
+  await p.tap("#installFlow");
+  await p.waitForSelector(".install-pending");
+  assert.ok(await p.isVisible(".install-recovery a"));
+  await p.tap(".install-guide [data-close]");
+  assert.equal(await p.evaluate(()=>window.promptInvocations),4);
+  // A full Pages layout also serves the browser-only shortcut alongside mobile/.
+  if (new URL(url).pathname.endsWith("/mobile/")) {
+    await p.fill("#ideaText","Farine");
+    await p.press("#ideaText","Enter");
+    await p.waitForSelector(".list-item");
+    await p.tap("#installFlow");
+    await p.tap(".install-recovery a");
+    await p.waitForURL(new URL("../connect/web/",url).href);
+    const frame = p.frameLocator("#flowBrowser");
+    await frame.locator(".list-item:has-text('Farine')").waitFor();
+    assert.equal(await frame.locator("#installFlow").isVisible(),false);
+    assert.equal(await p.locator("link[rel=manifest]").count(),0);
+    await frame.locator("#ideaText").fill("Lait");
+    await frame.locator("#ideaText").press("Enter");
+    await frame.locator(".list-item:has-text('Lait')").waitFor();
+    await p.evaluate(()=>navigator.serviceWorker.ready.then(()=>true));
+    await p.context().setOffline(true);
+    await p.reload();
+    await frame.locator(".list-item:has-text('Lait')").waitFor();
+    await p.goto(url);
+    await p.waitForSelector(".list-item:has-text('Lait')");
+    assert.equal(await p.locator(".list-item").count(),2);
+    console.log("Browser-only shortcut, offline use and shared local data passed");
+  }
   await p.close();
   console.log("Android install entry, narrow layouts, guidance, late install event and single-use prompt passed");
 }

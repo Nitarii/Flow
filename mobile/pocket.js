@@ -56,7 +56,7 @@
       install.title=title;
     }
     function installGuide(){
-      if(sheet.open)return;
+      if(sheet.open || html.matches(".standalone,.browser-only"))return;
       const apple=/iPhone|iPad|iPod/.test(navigator.userAgent) ||
         (navigator.platform==="MacIntel" && navigator.maxTouchPoints>1);
       const android=/Android/i.test(navigator.userAgent);
@@ -79,11 +79,15 @@
         </div>
         <div class="install-options">
           <button type="button" id="installPrompt">${icon("download")}${title}</button>
+          <p class="install-pending" role="status">${tr("Demande envoyée au navigateur. L’icône peut mettre un moment à apparaître.","Request sent to the browser. The icon may take a little while to appear.")}</p>
           <ol>${steps.map(step=>`<li>${step}</li>`).join("")}</ol>
-          ${android?`<p>${tr("Si Chrome affiche « Ouvrir dans Flow », l’application est déjà installée.","If Chrome shows Open in Flow, the app is already installed.")}</p>`:""}
+          ${android?`<div class="install-recovery">
+            <strong>${tr("Toujours pas d’icône ?","Still no icon?")}</strong>
+            <p>${tr("Ouvre la version web ci-dessous. Dans le menu ⋮ de Chrome, sélectionne « Installer et créer un raccourci », puis « Créer un raccourci » et « Ajouter ».","Open the web version below. In Chrome’s ⋮ menu, select Install and create shortcut, then Create shortcut and Add.")}</p>
+            <a href="../connect/web/">${tr("Ouvrir la version web","Open the web version")}</a>
+          </div>`:""}
         </div>
-        <p class="install-finished" role="status">${tr("Flow est installée sur cet appareil.","Flow is installed on this device.")}</p>
-        <button type="button" data-close>${tr("Continuer dans Flow","Continue to Flow")}</button>
+        <button type="button" data-close>${tr("Fermer ce guide","Close this guide")}</button>
       </div>`);
       $("installPrompt").onclick=()=>window.requestFlowInstall(installGuide);
     }

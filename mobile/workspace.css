@@ -82,7 +82,7 @@ html .workspace[data-view=pages] #quickIdea,
   .pocket:not(.at-home) #installFlow svg {display:none}
 }
 @media (max-width:370px) {
-  .pocket:not(.installed):not(.at-home) .topbar .brand {font-size:0;gap:0;min-width:44px;justify-content:center}
+  .pocket:not(.standalone,.browser-only):not(.at-home) .topbar .brand {font-size:0;gap:0;min-width:44px;justify-content:center}
   .pocket:not(.no-projects) #installFlow svg {display:none}
 }
 .install-intro {display:flex;align-items:center;gap:14px;margin:6px 0 18px;font-size:15px}
@@ -91,8 +91,16 @@ html .workspace[data-view=pages] #quickIdea,
 #phoneDialog .install-guide [data-close] {background:var(--panel-3);color:var(--text);margin-top:8px}
 #phoneDialog .install-guide p {font-size:14px;margin:10px 0}
 #phoneDialog #installPrompt {color:var(--bg);background:var(--accent-strong)}
-html:not(.install-ready) #phoneDialog #installPrompt,html:not(.installed) .install-finished,.installed .install-options {display:none}
-#phoneDialog .install-finished {color:var(--accent-strong);font-weight:600}
+html:not(.install-ready) #phoneDialog #installPrompt,
+html:not(.install-requested) .install-pending,
+.install-requested .install-options ol {display:none}
+#phoneDialog .install-pending {color:var(--accent-strong);font-weight:600}
+.install-recovery {margin-top:16px;border-top:1px solid var(--border-strong);padding:16px 0 4px;font-size:15px}
+.install-recovery a {
+  display:flex;align-items:center;justify-content:center;min-height:48px;color:var(--accent-strong);
+  border-radius:14px;background:var(--accent-soft);font-weight:650;text-decoration:none;
+}
+.install-requested .install-recovery a {color:var(--bg);background:var(--accent-strong)}
 .pocket .topbar .topbar-actions button {min-width:44px;min-height:44px}
 
 /* Home and agenda */

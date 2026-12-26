@@ -1913,7 +1913,8 @@
     closeHomeFilter: workspace.clearFilter,closeModal,closeSearch:()=>pocket.setSearch(false),toggleFocus:togglePromptFocusMode
   });
   sync.start();
-  if (action === "shopping") createList();
+  if (action === "install") pocket.installGuide();
+  else if (action === "shopping") createList();
   else if (action === "note") openPage(null,true);
   else if (action === "task" || action === "idea") {
     if (!getActiveProject()) openProjectModal();

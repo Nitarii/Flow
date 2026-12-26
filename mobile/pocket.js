@@ -50,18 +50,44 @@
       sheet.showModal();
     }
     function installText(){
+      const title=tr("Installer Flow","Install Flow");
       install.innerHTML=icon("download")+"<span>"+tr("Installer","Install")+"</span>";
-      install.setAttribute("aria-label",tr("Installer Flow","Install Flow"));
+      install.setAttribute("aria-label",title);
+      install.title=title;
     }
-    installText();
-    install.onclick=()=>window.requestFlowInstall(()=>{
-      const apple=/iPhone|iPad|iPod/.test(navigator.userAgent);
-      const steps=apple?[tr("Ouvre Flow dans Safari et touche Partager.","Open Flow in Safari and tap Share."),tr("Choisis Sur l’écran d’accueil, puis Ajouter.","Choose Add to Home Screen, then Add.")]:
-        [tr("Ouvre Flow dans Chrome et touche le menu ⋮.","Open Flow in Chrome and tap the ⋮ menu."),
-         tr("Choisis « Installer et créer un raccourci » ou « Ajouter à l’écran d’accueil ».","Select Install and create shortcut or Add to Home screen."),
-         tr("Confirme avec « Installer » ou « Ajouter ».","Tap Install or Add to confirm.")];
-      showSheet(tr("Installer Flow","Install Flow"),'<ol>'+steps.map(step=>'<li>'+step+'</li>').join("")+'</ol>');
-    });
+    function installGuide(){
+      if(sheet.open)return;
+      const apple=/iPhone|iPad|iPod/.test(navigator.userAgent) ||
+        (navigator.platform==="MacIntel" && navigator.maxTouchPoints>1);
+      const android=/Android/i.test(navigator.userAgent);
+      const steps=apple?[
+        tr("Dans Safari, touche le bouton Partager.","In Safari, tap Share."),
+        tr("Sélectionne « Sur l’écran d’accueil », puis « Ajouter ».","Select Add to Home Screen, then Add.")
+      ]:android?[
+        tr("Dans un onglet normal de Chrome, touche ⋮ près de la barre d’adresse.","In a regular Chrome tab, tap ⋮ beside the address bar."),
+        tr("Choisis « Installer et créer un raccourci » ou « Ajouter à l’écran d’accueil ».","Choose Install and create shortcut or Add to Home screen."),
+        tr("Touche « Installer » et confirme.","Tap Install and confirm.")
+      ]:[
+        tr("Ouvre Flow dans Chrome ou Edge.","Open Flow in Chrome or Edge."),
+        tr("Clique sur l’icône d’installation dans la barre d’adresse, puis sur « Installer ».","Click the install icon in the address bar, then Install.")
+      ];
+      const title=tr("Installer Flow","Install Flow");
+      showSheet(title,`<div class="install-guide">
+        <div class="install-intro">
+          <img src="assets/flow-logo.svg" alt="" width="50" height="50">
+          <span>${tr("Retrouve tes projets en un geste, même hors connexion.","Open your projects in one tap, even offline.")}</span>
+        </div>
+        <div class="install-options">
+          <button type="button" id="installPrompt">${icon("download")}${title}</button>
+          <ol>${steps.map(step=>`<li>${step}</li>`).join("")}</ol>
+          ${android?`<p>${tr("Si Chrome affiche « Ouvrir dans Flow », l’application est déjà installée.","If Chrome shows Open in Flow, the app is already installed.")}</p>`:""}
+        </div>
+        <p class="install-finished" role="status">${tr("Flow est installée sur cet appareil.","Flow is installed on this device.")}</p>
+        <button type="button" data-close>${tr("Continuer dans Flow","Continue to Flow")}</button>
+      </div>`);
+      $("installPrompt").onclick=()=>window.requestFlowInstall(installGuide);
+    }
+    install.onclick=()=>window.requestFlowInstall(installGuide);
     let previousId,filter="all",boardStyle="list",lastLanguage,search=false,latest;
     const workspace=$("workspace"),board=$("board");
     const statusName=id=>capitalize(statuses.find(s=>s.id===id).label);
@@ -269,7 +295,7 @@
       }
     });
     modalObserver.observe($("modalBackdrop"),{attributes:true,attributeFilter:["class"]});
-    return {get compact(){return viewport.matches;},update,handleCard,card,showCreated,list,setSearch};
+    return {get compact(){return viewport.matches;},update,handleCard,card,showCreated,list,setSearch,installGuide};
   }
   window.FlowPocket={attach,icon};
 })();

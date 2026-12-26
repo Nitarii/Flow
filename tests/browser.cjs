@@ -1,19 +1,76 @@
 // Run against a local static server in an isolated browser context.
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
-const {chromium} = require("playwright");
+const {chromium,devices} = require("playwright");
 
 const url = process.env.FLOW_URL || "http://127.0.0.1:3000/";
 const executablePath = process.env.CHROMIUM || (fs.existsSync("/usr/bin/chromium") ? "/usr/bin/chromium" : undefined);
 const errors = [];
-async function setup(browser, width, locale="fr-FR") {
-  const page = await browser.newPage({locale, viewport:{width,height:844}, hasTouch:width<800, isMobile:width<800});
+async function setup(browser, width, locale="fr-FR", options={}) {
+  const page = await browser.newPage({locale, viewport:{width,height:844}, hasTouch:width<800, isMobile:width<800, ...options});
   page.setDefaultTimeout(4000);
   page.on("pageerror", e => errors.push(e.message));
   page.on("console", event => { if (event.type() === "error") errors.push(event.text()); });
   await page.goto(url);
   await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
   return page;
+}
+
+async function installation(browser) {
+  const p = await setup(browser,360,"fr-FR",{userAgent:devices["Pixel 7"].userAgent});
+  async function checkHeader() {
+    for (const width of [320,360,375,390,412]) {
+      await p.setViewportSize({width,height:750});
+      assert.ok(await p.isVisible("#installFlow span"),"Install label hidden at "+width);
+      assert.equal(await p.innerText("#installFlow span"),"Installer");
+      const fits = await p.evaluate(()=>{
+        const left = document.querySelector(".topbar-left").getBoundingClientRect();
+        const actions = document.querySelector(".topbar-actions").getBoundingClientRect();
+        return left.right <= actions.left && actions.right <= innerWidth && document.documentElement.scrollWidth <= innerWidth;
+      });
+      assert.ok(fits,"Header overflow at "+width);
+    }
+  }
+  await checkHeader();
+  await p.tap("#installFlow");
+  await p.waitForSelector("#phoneDialog[open] .install-guide");
+  assert.match(await p.innerText("#phoneDialog ol"),/Installer et créer un raccourci/);
+  assert.equal(await p.isVisible("#installPrompt"),false);
+  await p.goBack();
+  await p.waitForSelector("#phoneDialog",{state:"hidden"});
+  await p.tap(".launchers [data-list]");
+  await p.waitForSelector("#projectChecklist");
+  await checkHeader();
+  const address = new URL(url);
+  address.searchParams.set("action","install");
+  await p.goto(address.href);
+  await p.waitForSelector(".install-guide");
+  assert.equal(new URL(p.url()).search,"");
+  // Exercise late availability, dismissal and completion. Chromium cannot
+  // install a phone app from an isolated automated browser context.
+  const offer = outcome => p.evaluate(outcome=>{
+    const event = new Event("beforeinstallprompt",{cancelable:true});
+    event.prompt = async () => { window.promptInvocations = (window.promptInvocations||0)+1; };
+    event.userChoice = Promise.resolve({outcome});
+    window.dispatchEvent(event);
+  },outcome);
+  await offer("dismissed");
+  await p.tap("#installPrompt");
+  assert.equal(await p.isVisible("#installPrompt"),false);
+  assert.equal(await p.isVisible(".install-guide ol"),true);
+  await p.tap(".install-guide [data-close]");
+  await p.tap("#installFlow");
+  await p.waitForSelector(".install-guide");
+  assert.equal(await p.evaluate(()=>window.promptInvocations),1);
+  await offer("accepted");
+  await p.tap("#installPrompt");
+  await p.waitForSelector(".install-finished");
+  assert.equal(await p.isVisible("#installFlow"),false);
+  assert.equal(await p.evaluate(()=>window.promptInvocations),2);
+  await p.tap(".install-guide [data-close]");
+  assert.ok(await p.isVisible("#projectChecklist"));
+  await p.close();
+  console.log("Android install entry, narrow layouts, guidance, late install event and single-use prompt passed");
 }
 
 async function mobile(browser) {
@@ -413,6 +470,7 @@ async function desktop(browser) {
 (async () => {
   const browser = await chromium.launch({executablePath});
   try {
+    await installation(browser);
     await advanced(browser);
     await mobile(browser);
     await desktop(browser);

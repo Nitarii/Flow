@@ -73,7 +73,26 @@ html .workspace[data-view=pages] #quickIdea,
 .pocket .topbar .brand {font-size:23px;gap:6px}
 .pocket .topbar .brand img {width:32px;height:32px}
 .pocket .topbar-actions {gap:0}
-.pocket:not(.at-home) #installFlow {display:none}
+.pocket #installFlow {
+  background:var(--accent-strong);color:var(--bg);border:none;margin-inline:4px;
+  min-height:44px;font-weight:700;font-size:14px;
+}
+@media (max-width:415px) {
+  .pocket:not(.no-projects) #installFlow {padding-inline:10px;margin-inline:0}
+  .pocket:not(.at-home) #installFlow svg {display:none}
+}
+@media (max-width:370px) {
+  .pocket:not(.installed):not(.at-home) .topbar .brand {font-size:0;gap:0;min-width:44px;justify-content:center}
+  .pocket:not(.no-projects) #installFlow svg {display:none}
+}
+.install-intro {display:flex;align-items:center;gap:14px;margin:6px 0 18px;font-size:15px}
+.install-intro img {flex:none}
+#phoneDialog .install-guide button {width:100%;min-height:48px;border-radius:14px;font-weight:650;font-size:15px}
+#phoneDialog .install-guide [data-close] {background:var(--panel-3);color:var(--text);margin-top:8px}
+#phoneDialog .install-guide p {font-size:14px;margin:10px 0}
+#phoneDialog #installPrompt {color:var(--bg);background:var(--accent-strong)}
+html:not(.install-ready) #phoneDialog #installPrompt,html:not(.installed) .install-finished,.installed .install-options {display:none}
+#phoneDialog .install-finished {color:var(--accent-strong);font-weight:600}
 .pocket .topbar .topbar-actions button {min-width:44px;min-height:44px}
 
 /* Home and agenda */

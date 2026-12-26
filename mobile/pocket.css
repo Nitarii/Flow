@@ -207,8 +207,6 @@ html.installed #installFlow{display:none}
 .pocket .modal.prompt-focus-mode .long-prompt-textarea{height:50dvh}
 .pocket .modal.prompt-focus-mode{margin:auto;min-width:0;max-height:100dvh;height:100dvh}
 @media (max-width:375px){
-  .pocket #installFlow{padding:0;width:40px;border:none}
-  #installFlow span{display:none}
   .pocket .topbar-actions{gap:0}
   .pocket .p-meta{gap:4px 8px}
   .pocket .sidebar{gap:10px}

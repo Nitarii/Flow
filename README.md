@@ -2,9 +2,9 @@
 
 An offline workspace for tasks, lists and notes. Made by Nitarii.
 
-**[Download for Windows](https://github.com/Nitarii/Flow/releases/download/v10.1.0/flow-10.1.0-windows-x64.zip)** · **[Open the web app](https://nitarii.github.io/Flow/mobile/)**
+**[Download for Windows](https://github.com/Nitarii/Flow/releases/download/v10.1.0/flow-10.1.0-windows-x64.zip)** · **[Open the web app](https://nitarii.github.io/Flow/mobile/)** · **[Install on mobile](https://nitarii.github.io/Flow/connect/?action=install)**
 
-On Windows, unzip and open `flow.exe`. To install the web app, use Chrome’s **Add to Home screen** on Android or **Share → Add to Home Screen** in Safari on iOS. The features below apply to the installable app in `mobile/`. The downloadable Windows release has a separate build.
+On Windows, unzip and open `flow.exe`. On Android, open Flow in a regular Chrome tab and tap **Install**. If Chrome does not show the system prompt, use **⋮ → Install and create shortcut → Install**. Some versions call this **Add to Home screen**. On iOS use **Share → Add to Home Screen** in Safari. The features below apply to the installable app in `mobile/`. The downloadable Windows release has a separate build.
 
 ## Get started
 

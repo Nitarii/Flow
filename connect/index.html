@@ -6,6 +6,9 @@
 <script>
 (async()=>{
   const hash=location.hash;
+  // This route is outside the mobile worker scope. Update older cached
+  // clients before passing them the installation action. Pairing takes priority.
+  const install=!hash && new URLSearchParams(location.search).get("action")==="install";
   history.replaceState(null,"",location.pathname);
   // A previous offline build may still own /mobile/. Activate its update before opening the invitation.
   try{
@@ -19,6 +22,6 @@
       });
     }
   }catch{}
-  location.replace("../mobile/"+hash);
+  location.replace("../mobile/"+(install?"?action=install":hash));
 })();
 </script></body></html>

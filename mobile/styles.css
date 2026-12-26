@@ -120,21 +120,6 @@ label.file-label:focus-within {
   display: none;
 }
 
-.cyber-grid {
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  z-index: 0;
-  opacity: var(--grid-opacity);
-  background-image:
-    linear-gradient(rgba(49, 244, 255, 0.10) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(49, 244, 255, 0.10) 1px, transparent 1px);
-  background-size: 42px 42px;
-  mask-image: radial-gradient(circle at 50% 18%, #000 0%, rgba(0,0,0,.85) 35%, transparent 78%);
-}
-
-html[data-ui="cyberpunk"] body::after { content: none; }
-
 .app-shell {
   position: relative;
   z-index: 1;
@@ -815,59 +800,6 @@ body.task-dragging .column-body { flex: 1; }
   line-height: 1.5;
 }
 
-.empty-state {
-  min-height: calc(100vh - 64px);
-  padding: 30px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-direction: column;
-  text-align: center;
-}
-
-.empty-state h1 {
-  margin: 20px 0 7px;
-  font-size: 30px;
-  letter-spacing: -0.04em;
-}
-
-.empty-state p {
-  max-width: 420px;
-  margin: 0 0 20px;
-  color: var(--text-soft);
-  font-size: 12px;
-  line-height: 1.55;
-}
-
-.empty-orbit {
-  width: 66px;
-  height: 66px;
-  border: 1px solid var(--border-strong);
-  border-radius: 50%;
-  position: relative;
-}
-
-.empty-orbit::before,
-.empty-orbit::after {
-  content: "";
-  position: absolute;
-  border: 1px solid var(--border);
-  border-radius: 50%;
-}
-
-.empty-orbit::before { inset: 9px; }
-.empty-orbit::after { inset: 19px; }
-.empty-orbit span {
-  position: absolute;
-  width: 8px;
-  height: 8px;
-  left: 28px;
-  top: -4px;
-  border-radius: 50%;
-  background: var(--accent);
-  box-shadow: 0 0 14px var(--accent);
-}
-
 .primary-button,
 .ghost-button,
 .danger-button,
@@ -1434,69 +1366,6 @@ html[data-ui="cyberpunk"] .mode-dot {
   min-width: 180px;
 }
 
-/* ===== Visual overlays ===== */
-.glitch-overlay,
-.peaceful-vines {
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  z-index: 0;
-}
-
-.glitch-overlay,
-.peaceful-vines {
-  display: none;
-}
-
-/* ===== Cyberpunk upgrades ===== */
-html[data-ui="cyberpunk"] .glitch-overlay {
-  display: block;
-  opacity: .18;
-  background:
-    linear-gradient(90deg, transparent 0%, rgba(49, 244, 255, .06) 46%, rgba(255, 46, 136, .08) 50%, rgba(49, 244, 255, .06) 54%, transparent 100%),
-    repeating-linear-gradient(180deg, transparent 0 11px, rgba(49, 244, 255, .028) 12px 13px, transparent 14px 22px);
-  mix-blend-mode: screen;
-  animation: cyber-glitch-pan 9s linear infinite;
-}
-
-html[data-ui="cyberpunk"] .cyber-grid {
-  animation: cyber-grid-drift 12s linear infinite;
-}
-
-html[data-ui="cyberpunk"] .brand-name,
-html[data-theme="cyberpunk"] .title-row h1,
-html[data-theme="cyberpunk"] .project-kicker,
-html[data-theme="cyberpunk"] .column-title {
-  animation: cyber-text-flicker 5s steps(1, end) infinite;
-}
-
-
-body.cyber-glitch-burst .glitch-overlay {
-  opacity: .45;
-  filter: saturate(1.2) hue-rotate(12deg);
-}
-
-body.cyber-glitch-burst .app-shell {
-  transform: translateX(1px);
-}
-
-body.cyber-glitch-burst .brand-name,
-body.cyber-glitch-burst .title-row h1 {
-  text-shadow:
-    -2px 0 rgba(255, 46, 136, .75),
-    2px 0 rgba(49, 244, 255, .75),
-    0 0 18px rgba(49, 244, 255, .18);
-}
-
-body.cyber-glitch-burst .task-card,
-body.cyber-glitch-burst .kanban-column,
-body.cyber-glitch-burst .stat-card {
-  box-shadow:
-    1px 0 0 rgba(255, 46, 136, .34),
-    -1px 0 0 rgba(49, 244, 255, .34),
-    var(--card-glow);
-}
-
 /* ===== Peaceful theme ===== */
 html[data-ui="peaceful"] {
   --bg: #f8f7fb;
@@ -1527,11 +1396,6 @@ html[data-ui="peaceful"] body {
     radial-gradient(circle at 88% 14%, rgba(210, 235, 245, .75), transparent 28%),
     radial-gradient(circle at 20% 100%, rgba(216, 242, 228, .68), transparent 30%),
     linear-gradient(180deg, #fbfbfd 0%, #f6fbf9 100%);
-}
-
-html[data-ui="peaceful"] .peaceful-vines {
-  display: block;
-  overflow: hidden;
 }
 
 html[data-ui="peaceful"] .sidebar,
@@ -1582,102 +1446,6 @@ html[data-ui="peaceful"] .task-card:hover,
 html[data-ui="peaceful"] .project-nav-item:hover {
   transform: translateY(-1px);
 }
-
-.vine {
-  position: absolute;
-  width: 240px;
-  height: 240px;
-  opacity: .78;
-  filter: drop-shadow(0 6px 12px rgba(175, 206, 191, .16));
-  animation: vine-sway 8s ease-in-out infinite;
-}
-
-.vine::before {
-  content: "";
-  position: absolute;
-  width: 170px;
-  height: 3px;
-  border-radius: 999px;
-  background: linear-gradient(90deg, rgba(141, 185, 152, .3), rgba(141, 185, 152, .9), rgba(141, 185, 152, .18));
-  top: 115px;
-  left: 34px;
-  transform: rotate(36deg);
-  transform-origin: left center;
-}
-
-.vine::after {
-  content: "";
-  position: absolute;
-  width: 16px;
-  height: 10px;
-  background: #d8f0df;
-  border-radius: 18px 18px 18px 2px;
-  top: 88px;
-  left: 56px;
-  transform: rotate(30deg);
-  box-shadow:
-    22px 16px 0 0 #f4d2df,
-    44px 32px 0 0 #d8f0df,
-    66px 48px 0 0 #d5e8fb,
-    88px 64px 0 0 #d8f0df,
-    110px 80px 0 0 #f4d2df,
-    132px 96px 0 0 #d5e8fb;
-}
-
-.vine-1 { top: -28px; left: -42px; transform: rotate(2deg); }
-.vine-2 { top: -8px; right: -56px; transform: scaleX(-1) rotate(10deg); animation-delay: -2s; }
-.vine-3 { bottom: -86px; left: -34px; transform: rotate(-50deg); animation-delay: -1.2s; }
-.vine-4 { bottom: -92px; right: -42px; transform: scaleX(-1) rotate(-54deg); animation-delay: -3s; }
-
-.petal {
-  position: absolute;
-  width: 14px;
-  height: 10px;
-  border-radius: 14px 14px 14px 3px;
-  opacity: .78;
-  animation: petal-float 11s ease-in-out infinite;
-}
-
-.petal-1 { left: 14%; top: 18%; background: #f5d4df; animation-delay: 0s; }
-.petal-2 { right: 17%; top: 26%; background: #d7eef7; animation-delay: -4s; }
-.petal-3 { left: 21%; bottom: 20%; background: #d7f0df; animation-delay: -2.5s; }
-.petal-4 { right: 24%; bottom: 15%; background: #f3d1df; animation-delay: -6s; }
-
-@keyframes cyber-glitch-pan {
-  0% { transform: translateX(-3%); }
-  50% { transform: translateX(3%); }
-  100% { transform: translateX(-3%); }
-}
-
-@keyframes cyber-grid-drift {
-  0% { transform: translate3d(0, 0, 0); }
-  50% { transform: translate3d(0, -10px, 0); }
-  100% { transform: translate3d(0, 0, 0); }
-}
-
-@keyframes cyber-text-flicker {
-  0%, 12%, 16%, 100% { opacity: 1; text-shadow: 0 0 12px rgba(49, 244, 255, .12); }
-  13% { opacity: .85; text-shadow: -1px 0 rgba(255, 46, 136, .35), 1px 0 rgba(49, 244, 255, .45); }
-  15% { opacity: .95; text-shadow: 1px 0 rgba(255, 46, 136, .35), -1px 0 rgba(49, 244, 255, .45); }
-}
-
-
-@keyframes vine-sway {
-  0%, 100% { transform: translateY(0) rotate(var(--vine-rot, 0deg)); }
-  50% { transform: translateY(5px) rotate(calc(var(--vine-rot, 0deg) + 2deg)); }
-}
-
-@keyframes petal-float {
-  0%, 100% { transform: translateY(0) rotate(0deg); opacity: .72; }
-  40% { transform: translateY(-10px) rotate(12deg); opacity: .92; }
-  70% { transform: translateY(4px) rotate(-8deg); opacity: .86; }
-}
-
-.vine-1 { --vine-rot: 2deg; }
-.vine-2 { --vine-rot: 10deg; }
-.vine-3 { --vine-rot: -50deg; }
-.vine-4 { --vine-rot: -54deg; }
-
 @media (max-width: 560px) {
   .theme-switcher {
     width: 100%;
@@ -1886,8 +1654,6 @@ html[data-ui="peaceful"][data-tone="dark"] body {
     linear-gradient(180deg, #202628 0%, #182020 100%);
 }
 
-html[data-ui="peaceful"][data-tone="dark"] .vine { opacity: .34; }
-html[data-ui="peaceful"][data-tone="dark"] .petal { opacity: .48; }
 html[data-ui="peaceful"][data-tone="dark"] .brand-name,
 html[data-ui="peaceful"][data-tone="dark"] .title-row h1 { color: #edf4f0; }
 
@@ -1939,12 +1705,6 @@ html[data-ui="cyberpunk"][data-tone="light"] body {
     linear-gradient(145deg, #f9fcfb 0%, #e9f2f1 58%, #edf0f3 100%);
 }
 
-html[data-ui="cyberpunk"][data-tone="light"] .cyber-grid {
-  opacity: .10;
-  filter: saturate(.75);
-}
-
-/* Theme-specific switches */
 html[data-ui="classic"] .tone-switch-track {
   background: linear-gradient(90deg, #e9edf5, #2b303a);
 }
@@ -1981,54 +1741,12 @@ html[data-ui="cyberpunk"] .tone-switch-knob {
   box-shadow: 0 0 9px color-mix(in srgb, var(--accent), transparent 18%);
 }
 
-/* Cyberpunk: no scanning layer, only discrete digital glitches. */
-html[data-ui="cyberpunk"] body::after { content: none !important; }
-
-html[data-ui="cyberpunk"] .glitch-overlay {
-  display: block;
-  opacity: .12;
-  background:
-    linear-gradient(90deg, transparent 0 12%, rgba(49,244,255,.06) 12% 14%, transparent 14% 67%, rgba(255,46,136,.055) 67% 68%, transparent 68%),
-    linear-gradient(90deg, transparent 0 38%, rgba(255,46,136,.045) 38% 41%, transparent 41% 82%, rgba(49,244,255,.05) 82% 84%, transparent 84%);
-  background-size: 160% 37%, 210% 23%;
-  background-position: 20% 18%, 70% 76%;
-  animation: cyber-noise-shift 8s steps(2, end) infinite;
-  mix-blend-mode: screen;
-}
-
-body.cyber-glitch-burst .glitch-overlay {
-  opacity: .34;
-  transform: translateX(2px);
-  filter: saturate(1.18) contrast(1.05);
-}
-
-@keyframes cyber-noise-shift {
-  0%, 92%, 100% { background-position: 20% 18%, 70% 76%; transform: translate(0); }
-  93% { background-position: 58% 22%, 33% 71%; transform: translateX(-1px); }
-  95% { background-position: 8% 16%, 88% 78%; transform: translateX(1px); }
-  97% { background-position: 36% 21%, 48% 73%; transform: translate(0); }
-}
-
 @media (max-width: 650px) {
   .appearance-controls { gap: 6px; }
   .tone-switch { padding: 0 7px; }
   .tone-icon { display: none; }
   .theme-logo-picker { padding: 3px; }
 }
-
-@media (prefers-reduced-motion: reduce) {
-  .glitch-overlay,
-  .cyber-grid,
-  .brand-name,
-  .title-row h1,
-  .project-kicker,
-  .column-title,
-  .vine,
-  .petal {
-    animation: none !important;
-  }
-}
-
 
 /* ===== Long prompt / task description editor ===== */
 .prompt-field {
@@ -2238,189 +1956,6 @@ html.native-shell .topbar label {
   user-select: auto;
 }
 
-/* ===== Ambient theme animation layer ===== */
-.ambient-particles {
-  position: fixed;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-  overflow: hidden;
-  contain: strict;
-}
-
-.ambient-particle {
-  position: absolute;
-  display: block;
-  will-change: transform, opacity;
-  pointer-events: none;
-}
-
-/* Classique: très léger, presque immobile. */
-.classic-orb {
-  left: var(--orb-x);
-  top: var(--orb-y);
-  width: var(--orb-size);
-  height: var(--orb-size);
-  border-radius: 50%;
-  opacity: .035;
-  filter: blur(18px);
-  background: radial-gradient(circle, var(--accent) 0%, transparent 68%);
-  animation: flow-orb-drift var(--orb-duration) ease-in-out var(--orb-delay) infinite alternate;
-}
-
-html[data-tone="light"] .classic-orb {
-  opacity: .026;
-}
-
-/* Peaceful: feuilles et pétales qui traversent doucement l'écran. */
-.peace-leaf,
-.peace-petal {
-  left: var(--particle-x);
-  top: -12vh;
-  width: var(--particle-size);
-  height: calc(var(--particle-size) * .72);
-  opacity: var(--particle-opacity);
-  animation: peaceful-random-fall var(--particle-duration) linear var(--particle-delay) infinite;
-  filter: drop-shadow(0 3px 5px rgba(77, 117, 96, .08));
-}
-
-.peace-leaf {
-  border-radius: 88% 10% 88% 10%;
-  transform-origin: 70% 70%;
-}
-
-.peace-petal {
-  border-radius: 75% 45% 72% 40%;
-  transform-origin: 55% 65%;
-}
-
-.peace-leaf.hue-0 { background: rgba(153, 203, 166, .78); }
-.peace-leaf.hue-1 { background: rgba(184, 218, 191, .82); }
-.peace-leaf.hue-2 { background: rgba(133, 186, 154, .72); }
-.peace-leaf.hue-3 { background: rgba(193, 223, 205, .78); }
-.peace-petal.hue-0 { background: rgba(244, 190, 207, .80); }
-.peace-petal.hue-1 { background: rgba(221, 205, 240, .82); }
-.peace-petal.hue-2 { background: rgba(190, 220, 243, .80); }
-.peace-petal.hue-3 { background: rgba(250, 211, 218, .82); }
-
-html[data-ui="peaceful"][data-tone="dark"] .peace-leaf,
-html[data-ui="peaceful"][data-tone="dark"] .peace-petal {
-  opacity: calc(var(--particle-opacity) * .62);
-  filter: saturate(.78) brightness(.78) drop-shadow(0 3px 7px rgba(0,0,0,.08));
-}
-
-/* Cyberpunk: petits fragments, pas de balayage plein écran. */
-.cyber-fragment {
-  left: var(--fragment-x);
-  top: var(--fragment-y);
-  width: var(--fragment-w);
-  height: 1px;
-  opacity: 0;
-  background: linear-gradient(90deg, transparent, var(--accent), transparent);
-  box-shadow: 0 0 9px color-mix(in srgb, var(--accent), transparent 30%);
-  animation: cyber-fragment-pulse var(--fragment-duration) steps(1, end) var(--fragment-delay) infinite;
-}
-
-.cyber-fragment.fragment-1 {
-  background: linear-gradient(90deg, transparent, var(--danger), transparent);
-  box-shadow: 0 0 8px color-mix(in srgb, var(--danger), transparent 36%);
-}
-
-.cyber-fragment.fragment-2 {
-  height: 2px;
-  width: calc(var(--fragment-w) * .58);
-}
-
-/* Réduction de l'ancien glitch global : plus de déplacement gênant de toute l'UI. */
-body.cyber-glitch-burst .app-shell {
-  transform: none !important;
-}
-
-html[data-ui="cyberpunk"] .glitch-overlay {
-  opacity: .105;
-  animation-duration: 16s;
-}
-
-body.cyber-glitch-burst .glitch-overlay {
-  opacity: .24;
-}
-
-body.cyber-glitch-burst .task-card,
-body.cyber-glitch-burst .kanban-column,
-body.cyber-glitch-burst .stat-card {
-  transform: translateX(.35px);
-}
-
-html[data-ui="peaceful"] .vine {
-  animation-duration: 12s;
-}
-
-html[data-ui="peaceful"] .brand-mark,
-html[data-ui="peaceful"] .progress-fill,
-html[data-ui="peaceful"] .primary-button {
-  animation: peaceful-soft-breathe 8s ease-in-out infinite;
-}
-
-html[data-ui="classic"] .brand-mark {
-  animation: classic-mark-breathe 11s ease-in-out infinite;
-}
-
-@keyframes flow-orb-drift {
-  0% { transform: translate3d(-8px, -5px, 0) scale(.94); }
-  100% { transform: translate3d(12px, 9px, 0) scale(1.06); }
-}
-
-@keyframes peaceful-random-fall {
-  0% {
-    transform: translate3d(0, -8vh, 0) rotate(var(--particle-rot-1));
-    opacity: 0;
-  }
-  7% { opacity: var(--particle-opacity); }
-  28% {
-    transform: translate3d(var(--particle-drift-1), 28vh, 0) rotate(calc(var(--particle-rot-1) + 85deg));
-  }
-  58% {
-    transform: translate3d(var(--particle-drift-2), 60vh, 0) rotate(calc(var(--particle-rot-1) + 190deg));
-  }
-  88% { opacity: var(--particle-opacity); }
-  100% {
-    transform: translate3d(var(--particle-drift-3), 122vh, 0) rotate(var(--particle-rot-2));
-    opacity: 0;
-  }
-}
-
-@keyframes cyber-fragment-pulse {
-  0%, 79%, 84%, 92%, 100% { opacity: 0; transform: translateX(0) scaleX(.85); }
-  80% { opacity: .16; transform: translateX(-3px) scaleX(1.15); }
-  81% { opacity: .62; transform: translateX(4px) scaleX(.7); }
-  82% { opacity: .08; transform: translateX(-1px) scaleX(1.35); }
-  83% { opacity: .34; transform: translateX(2px) scaleX(.92); }
-  93% { opacity: .18; transform: translateX(0) scaleX(.58); }
-  94% { opacity: 0; }
-}
-
-@keyframes peaceful-soft-breathe {
-  0%, 100% { filter: saturate(1) brightness(1); }
-  50% { filter: saturate(1.025) brightness(1.018); }
-}
-
-@keyframes classic-mark-breathe {
-  0%, 100% { box-shadow: none; }
-  50% { box-shadow: 0 0 18px color-mix(in srgb, var(--accent), transparent 90%); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .ambient-particles,
-  .cyber-grid,
-  .glitch-overlay,
-  .vine,
-  .brand-mark,
-  .progress-fill,
-  .primary-button {
-    animation: none !important;
-  }
-}
-
 @media (max-width: 640px) {
   .window-control {
     width: 32px;
@@ -2567,13 +2102,6 @@ html[data-ui="cyberpunk"] .settings-toggle[aria-checked="true"] .settings-toggle
 /* Global visual-effects OFF mode. Theme colors/layout stay intact. */
 html[data-effects="off"] {
   --transition: 0ms;
-}
-
-html[data-effects="off"] .ambient-particles,
-html[data-effects="off"] .peaceful-vines,
-html[data-effects="off"] .glitch-overlay,
-html[data-effects="off"] .cyber-grid {
-  display: none !important;
 }
 
 html[data-effects="off"] *,

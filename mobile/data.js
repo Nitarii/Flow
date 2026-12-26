@@ -30,10 +30,32 @@
     const projects = input.projects.map(project => {
       if (!object(project)) throw new Error("Projet invalide");
       const taskIds = new Set();
+      const pageIds = new Set();
       const normalized = {
         ...project,
         id: id(project, projectIds, "project"),
         name: text(project.name, "Projet sans nom"),
+        ...(project.rules == null ? {} : {rules:list(project.rules,"Automatisations").map(rule => {
+          if (!object(rule) || !["todo","ready","progress","review","done"].includes(rule.when) ||
+              rule.days != null && (!Number.isInteger(rule.days) || rule.days < 0 || rule.days > 3650) ||
+              rule.priority && !["low","medium","high"].includes(rule.priority)) throw Error("Invalid rule");
+          return {...rule,tag:text(rule.tag)};
+        })}),
+        ...(project.pages == null ? {} : {
+          pages: list(project.pages, "Pages").map(page => {
+            if (!object(page) || typeof page.title !== "string" || typeof page.body !== "string") {
+              throw new Error("Page invalide");
+            }
+            const record = {...page, id: id(page, pageIds, "page"), createdAt: created(page.createdAt)};
+            if (page.revisions != null) record.revisions = list(page.revisions,"Historique").map(version => {
+              if (!object(version) || typeof version.body !== "string" || typeof version.title !== "string") {
+                throw Error("Invalid revision");
+              }
+              return {title:version.title,body:version.body,savedAt:created(version.savedAt)};
+            });
+            return record;
+          })
+        }),
         description: text(project.description),
         color: /^#[0-9a-f]{6}$/i.test(project.color || "") ? project.color : "#7c8cff",
         dueDate: validDate(project.dueDate),
@@ -46,6 +68,19 @@
             ...(task.attachments == null ? {} : {attachments: attachments.normalize(task.attachments)}),
             id: id(task, taskIds, "task"),
             title: text(task.title, "Tâche sans titre"),
+            ...(task.owner == null ? {} : {owner:text(task.owner)}),
+            ...(task.startDate == null ? {} : {startDate:validDate(task.startDate)}),
+            ...(task.repeat == null ? {} : {repeat:["daily","weekly","monthly"].includes(task.repeat) ? task.repeat : ""}),
+            ...(task.fields == null ? {} : {fields:list(task.fields,"Champs").map(field => {
+              if (!object(field)) throw Error("Invalid field");
+              return {name:text(field.name),value:text(field.value)};
+            })}),
+            ...(task.mirrorTo == null ? {} : {mirrorTo:[...new Set(list(task.mirrorTo,"Cartes en miroir").filter(id => typeof id === "string"))]}),
+            ...(task.tags == null ? {} : {tags: [...new Set(list(task.tags, "Étiquettes").map(tag => text(tag).trim()).filter(Boolean))]}),
+            ...(task.beforeDone == null ? {} : {beforeDone: {
+              status: ["todo", "ready", "progress", "review"].includes(task.beforeDone.status) ? task.beforeDone.status : "todo",
+              unchecked: list(task.beforeDone.unchecked, "Sous-étapes").filter(id => typeof id === "string")
+            }}),
             description: text(task.description),
             status: ["todo", "ready", "progress", "review", "done"].includes(task.status) ? task.status : "todo",
             priority: ["high", "medium", "low"].includes(task.priority) ? task.priority : "medium",
@@ -53,7 +88,10 @@
             createdAt: created(task.createdAt),
             checklist: list(task.checklist, "Checklist").map(item => {
               if (!object(item)) throw new Error("Sous-étape invalide");
-              return {...item, id: id(item, checklistIds, "check"), text: text(item.text), done: item.done === true};
+              return {...item,
+                ...(item.dueDate == null ? {} : {dueDate:validDate(item.dueDate)}),
+                ...(item.owner == null ? {} : {owner:text(item.owner)}),
+                id: id(item, checklistIds, "check"), text: text(item.text), done: item.done === true};
             })
           };
         })

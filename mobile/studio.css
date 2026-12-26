@@ -22,7 +22,7 @@ html[data-theme="peaceful-dark"] .project-nav-item.active :is(.project-nav-title
 .toolbar{gap:10px;margin:14px 0;flex-wrap:wrap}
 .toolbar .search-wrap{min-width:120px;max-width:none}
 .toolbar .select-control{min-width:106px}
-.board{grid-template-columns:repeat(5,minmax(210px,1fr));gap:10px}
+.board{grid-template-columns:repeat(5,minmax(200px,1fr));gap:10px}
 .kanban-column .column-header{padding:10px 9px}
 .column-heading{gap:6px}
 .column-title{letter-spacing:.05em}
@@ -111,7 +111,7 @@ html[data-theme="peaceful-dark"] .project-nav-item.active :is(.project-nav-title
   :root{--bar:56px}
   .topbar{height:var(--bar);padding-inline:10px}
   .topbar-actions{gap:6px}
-  #commandBtn,.mode-tabs svg,.mapping #priorityFilter{display:none}
+  #commandBtn,.mapping #priorityFilter{display:none}
   .toolbar .select-control{max-width:none;width:100%}
   .toolbar:not(.mapping .toolbar) .toolbar-group{display:contents}
   .toolbar #priorityFilter{grid-column:2;grid-row:2}
@@ -144,7 +144,7 @@ html[data-theme="peaceful-dark"] .project-nav-item.active :is(.project-nav-title
 }
 @media(max-width:370px){.topbar .theme-logo-button{width:26px}.mode-tabs button{font-size:11px}#newTaskBtn .btn-icon{display:none}}
 
-#quickIdea{display:none}
+
 .first-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:12px}
 #openSidebarBtn,#closeSidebarBtn{flex:0 0 40px}
 html[data-ui=classic] .primary-button{background:#626ede;color:white}
@@ -156,7 +156,6 @@ html[data-ui=classic] .primary-button:hover{background:#5664da}
   .project-description.no-description{display:none}
   .sidebar .compact,.modal .compact,.settings-panel .compact{font-size:13px;min-height:40px}
   .title-actions button{min-height:36px;font-size:12px}
-  .workspace:not(.mapping) #quickIdea{display:flex;gap:8px;margin:0 0 12px}
   #quickIdea input{background:var(--panel);border:1px solid var(--border-strong);color:var(--text);border-radius:12px;font-size:16px;flex:1;min-width:0;padding:0 12px}
   #quickIdea button{font-size:22px;width:46px;height:44px}
   .sidebar .project-nav-title{font-size:15px}

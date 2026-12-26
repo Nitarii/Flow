@@ -1,6 +1,6 @@
 /* Flow mobile */
 .pi{display:block;width:22px;height:22px;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;flex:none}
-#installFlow,.plain,#phoneDialog button,#phoneNav button,#overview button,#canvasName button,#stageChips button,.p-card button{
+#installFlow,.plain,#phoneDialog button,#viewTabs button,#overview button,#canvasName button,#stageChips button,.p-card button{
   display:inline-flex;align-items:center;justify-content:center;gap:7px;cursor:pointer;background:transparent;color:inherit;border:0;padding:0;font:inherit
 }
 #installFlow{min-height:40px;padding:0 12px;border-radius:22px;font-size:13px;font-weight:650;color:var(--text);border:1px solid var(--border-strong);background:var(--panel)}
@@ -30,38 +30,35 @@ html.installed #installFlow{display:none}
 .pocket .app-shell{display:block;min-height:100dvh;z-index:auto}
 .pocket .main-area{max-width:760px;margin:auto}
 .pocket .topbar{height:var(--bar);padding:var(--pt) var(--gutter) 0;background:var(--bg);border:0;backdrop-filter:none}
-.pocket .topbar .breadcrumb,.pocket #commandBtn,.pocket .project-hero,.pocket .stats-grid,.pocket .mode-tabs,.pocket .settings-note,.pocket .prompt-meta-row .form-hint:last-child{display:none}
-.p-brand{display:flex;align-items:center;gap:9px;font-size:23px;line-height:1;font-weight:770;letter-spacing:-.9px}
-.p-brand img{border-radius:9px}
+.pocket .topbar .breadcrumb,.pocket #commandBtn,.pocket .prompt-meta-row .form-hint:last-child{display:none}
 .pocket .topbar-actions{width:auto;gap:4px;margin-right:-7px}
 .pocket #settingsBtn,.pocket #syncJump{position:relative;width:44px;height:44px;background:transparent;border:0;color:var(--text-soft)}
 .pocket #syncJump .pi{width:20px}
-#syncJump i{width:10px;height:10px;position:absolute;bottom:9px;right:9px;background:var(--success);border-radius:50%;border:2px solid var(--bg)}
-#syncJump[data-state=off] i{display:none}
-#syncJump[data-state=pending] i{background:var(--warning)}
+#syncJump .indicator{width:10px;height:10px;position:absolute;bottom:9px;right:9px;background:var(--success);border-radius:50%;border:2px solid var(--bg)}
+#syncJump[data-state=off] .indicator{display:none}
+#syncJump[data-state=pending] .indicator{background:var(--warning)}
 .pocket .workspace{padding:9px var(--gutter) calc(var(--nav) + 24px)}
 #overview{position:relative;display:flex;align-items:center;gap:10px;min-height:148px;padding:19px 19px 21px;color:#fff;border-radius:24px;
   isolation:isolate;overflow:hidden;background:radial-gradient(ellipse at 115% 0%,color-mix(in srgb,var(--project) 62%,#242243),transparent 80%),linear-gradient(115deg,#20363e,#292644);
   border:1px solid #ffffff20}
-#overview .flow-lines{position:absolute;inset:0;z-index:-1;width:100%;height:100%;fill:none;stroke:#c6efff;opacity:.145;stroke-width:.85;pointer-events:none}
 .p-overview-copy{min-width:0;flex:1}
 #overview #switchProject{font-size:11px;text-transform:uppercase;letter-spacing:.11em;font-weight:730;color:#d9e7f7;padding:10px 0;margin:-8px 0 0}
-#switchProject i{width:9px;height:9px;border-radius:50%;background:var(--project);border:1px solid #ffffff50}
+#switchProject i:first-child{width:9px;height:9px;border-radius:50%;background:var(--project);border:1px solid #ffffff50}
 #switchProject .pi{width:15px;height:15px}
-#phoneTitle{font-size:clamp(21px,6.1vw,30px);letter-spacing:-.04em;line-height:1.13;margin:2px 0 10px;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+#projectTitle{font-size:clamp(21px,6.1vw,30px);letter-spacing:-.04em;line-height:1.13;margin:2px 0 10px;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 #phoneSummary{color:#d9e5ed;font-size:13px;font-weight:500;white-space:pre-wrap}
-#overview #projectMenu{position:absolute;top:2px;right:7px;width:46px;height:41px}
+#overview #projectMenu{position:absolute;top:4px;right:7px;width:46px;height:44px}
 #completion{position:relative;display:grid;place-items:center;flex:0 0 72px;margin-top:19px;font-size:16px;font-weight:750;letter-spacing:-.04em}
 #completion svg,#completion strong{grid-area:1/1}
 #completion svg{width:72px;height:72px;transform:rotate(-90deg);fill:none;stroke:#ffffff23;stroke-width:4.5}
 #completion #p-value{stroke-linecap:round;stroke:#93ebd7}
 #completion #p-value[stroke-dasharray="0 100"]{stroke:none}
-.pocket .workspace:not(.mapping) #quickIdea{display:flex;align-items:center;gap:11px;padding:6px 6px 6px 16px;margin:16px 0 13px;border:1px solid var(--border-strong);background:var(--panel);border-radius:18px;color:var(--p-tint)}
-.pocket #quickIdea:focus-within{outline:2px solid var(--accent)}
-.pocket #quickIdea input{background:none;color:var(--text);border:0;outline:0;font-size:16px;padding:0;min-width:0;flex:1}
-.pocket #quickIdea input::placeholder{color:var(--text-faint)}
-.pocket #quickIdea button{height:40px;width:42px;padding:0;border:0;background:var(--accent-soft);color:var(--accent-strong);border-radius:13px}
-.pocket #quickIdea:has(input:not(:placeholder-shown)) button{background:var(--accent);color:var(--bg)}
+#quickIdea{display:flex;align-items:center;gap:11px;padding:6px 6px 6px 16px;margin:16px 0 13px;border:1px solid var(--border-strong);background:var(--panel);border-radius:18px;color:var(--p-tint)}
+#quickIdea:focus-within{outline:2px solid var(--accent)}
+#quickIdea input{background:none;color:var(--text);border:0;outline:0;font-size:16px;padding:0;min-width:0;flex:1}
+#quickIdea input::placeholder{color:var(--text-faint)}
+#quickIdea button{height:40px;width:42px;padding:0;border:0;background:var(--accent-soft);color:var(--accent-strong);border-radius:13px}
+#quickIdea:has(input:not(:placeholder-shown)) button{background:var(--accent);color:var(--bg)}
 #taskBar{display:flex;align-items:center;justify-content:space-between;margin:9px -5px 5px 1px}
 #taskBar h2{letter-spacing:-.025em;font-size:19px;margin:0;font-weight:720}
 #taskBar .pi{width:20px}
@@ -71,14 +68,14 @@ html.installed #installFlow{display:none}
 #noMatch{text-align:center;padding:32px 12px;color:var(--text-soft)}
 #noMatch .pi{margin:auto;width:32px;height:32px;color:var(--accent-strong)}
 #noMatch button{padding:10px 20px;min-height:44px;font-size:14px}
-.pocket .workspace:not(.searching) .toolbar,.pocket .searching:not(.mapping) #quickIdea,.pocket .searching #overview,.pocket .searching #canvasName{display:none}
+.pocket .workspace:not(.searching) .toolbar :is(.search-wrap,.toolbar-group),.pocket .searching:not(.mapping) #quickIdea,.pocket .searching #overview,.pocket .searching #canvasName{display:none}
 .pocket .workspace .toolbar{display:flex;flex-flow:row nowrap;gap:8px;margin:0 auto 12px;width:100%}
 .pocket .workspace .search-wrap{display:block;min-width:0;flex:1}
 .pocket #searchInput{height:46px;font-size:16px;padding-left:28px;border-radius:14px}
 .pocket .search-icon{left:10px}
 .pocket .workspace #priorityFilter{display:block;padding:0 8px;max-width:34vw;min-width:0;width:125px;height:46px;font-size:13px}
 .pocket .toolbar-group{display:contents}
-.pocket .workspace:not(.mapping,.p-columns) #board{display:block;overflow:visible}
+.pocket .workspace[data-view=columns]:not(.p-columns) #board{display:block;overflow:visible}
 .pocket .workspace:not(.p-columns) .kanban-column{display:contents}
 .pocket .workspace:not(.p-columns) .kanban-column .column-header,.pocket .workspace:not(.p-columns) .kanban-column .empty-column{display:none}
 .pocket .workspace:not(.p-columns) .column-body{display:contents}
@@ -116,12 +113,12 @@ html.installed #installFlow{display:none}
 .p-meta .p-priority:before{content:"";width:6px;height:6px;border-radius:2px;background:currentColor}
 .p-meta .priority-medium{color:var(--text-soft)}
 .pocket .p-columns .p-meta,.pocket .p-columns .p-card .task-description{margin-left:4px}
-#phoneNav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:center;position:fixed;left:0;right:0;bottom:0;z-index:35;height:var(--nav);padding:4px max(5px,env(safe-area-inset-right)) var(--pb) max(5px,env(safe-area-inset-left));background:var(--bg-elevated);border-top:1px solid var(--border-strong);box-shadow:0 -8px 32px #0001}
-#phoneNav button{flex-direction:column;gap:4px;color:var(--text-faint);font-size:11px;font-weight:600;min-height:56px;letter-spacing:-.015em}
-#phoneNav button[aria-pressed=true]{color:var(--accent-strong)}
-.searching #phoneNav :is(#columnsMode,#mapMode){color:var(--text-faint)}
-#phoneNav #newTaskBtn{grid-column:3;grid-row:1;width:52px;height:52px;min-height:0;justify-self:center;align-self:center;border-radius:18px;background:linear-gradient(135deg,#88ead6,#aaa2fc);color:#182234;box-shadow:0 3px 20px #9898ff25}
-#phoneNav #newTaskBtn svg{width:29px;height:29px}
+.pocket #viewTabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:center;position:fixed;left:0;right:0;bottom:0;z-index:35;height:var(--nav);padding:4px max(5px,env(safe-area-inset-right)) var(--pb) max(5px,env(safe-area-inset-left));background:var(--bg-elevated);border-top:1px solid var(--border-strong);box-shadow:0 -8px 32px #0001}
+.pocket #viewTabs button{flex-direction:column;gap:4px;color:var(--text-faint);font-size:11px;font-weight:600;min-height:56px;letter-spacing:-.015em}
+.pocket #viewTabs button[aria-pressed=true]{color:var(--accent-strong)}
+.pocket .searching #viewTabs [data-view]{color:var(--text-faint)}
+.pocket #viewTabs #newTaskBtn{grid-column:3;grid-row:1;width:52px;height:52px;min-height:0;justify-self:center;align-self:center;border-radius:18px;background:linear-gradient(135deg,#88ead6,#aaa2fc);color:#182234;box-shadow:0 3px 20px #9898ff25}
+.pocket #viewTabs #newTaskBtn svg{width:29px;height:29px}
 .pocket .toast-container,.pocket body:has(.workspace.mapping) .toast-container{bottom:calc(var(--nav) + 10px);right:var(--gutter)}
 .pocket .toast{font-size:14px}
 .pocket .toast:not(:last-child){display:none}
@@ -157,7 +154,7 @@ html.installed #installFlow{display:none}
 .pocket .sidebar .brand-name{font-size:21px}
 .pocket .sidebar .brand-subtitle{display:none}
 .pocket .sidebar #closeSidebarBtn,.pocket #closeSettingsBtn,.pocket #closeModalBtn{display:flex;width:44px;height:44px;align-items:center;justify-content:center;margin-left:auto;flex:none;border:0;border-radius:50%;background:var(--panel-3)}
-.pocket .sidebar #newProjectBtn{font-size:15px;min-height:49px;flex-shrink:0;border-radius:15px}
+
 .pocket .sidebar .section-label{font-size:13px;letter-spacing:.07em}
 .pocket .sidebar .project-list{gap:6px;padding:0;overscroll-behavior:contain}
 .pocket .sidebar .project-row{display:flex;align-items:center}
@@ -171,14 +168,6 @@ html.installed #installFlow{display:none}
 .pocket .sidebar-footer .save-status,.pocket .sidebar-footer .local-note{grid-column:1/-1}
 .pocket .sidebar-footer .save-status:not(.save-error){display:none}
 
-.pocket .empty-state{min-height:calc(100dvh - var(--bar));display:flex;flex-direction:column;justify-content:center;text-align:center;padding:12px 24px calc(38px + var(--pb));max-width:500px;margin:auto}
-.welcome-art{width:min(100%,328px);max-height:30dvh;flex:none}
-.pocket .empty-state h1{font-size:clamp(25px,7vw,34px);line-height:1.2;letter-spacing:-.04em;margin:19px 0 10px}
-.pocket .empty-state p{font-size:16px;line-height:1.5;margin:0 auto 30px;max-width:330px}
-.pocket .first-actions{display:grid;grid-template-columns:1fr;width:100%;margin-top:11px;gap:7px}
-.pocket #emptyCreateBtn,.pocket .first-actions button{width:100%;font-size:15px;min-height:52px;border-radius:16px}
-.pocket #firstImport{color:var(--text-soft);border:none;background:none;font-size:14px}
-.pocket #emptyCreateBtn{color:#152635;background:linear-gradient(112deg,#88ead6,#aaa2fc)}
 .pocket .settings-panel{position:fixed;inset:auto 0 0;margin:auto;z-index:75;width:min(100%,560px);max-height:calc(100dvh - 26px - var(--pt));overflow:auto;overscroll-behavior:contain;border-radius:26px 26px 0 0;background:var(--bg-elevated);padding:0 20px calc(18px + var(--pb));border:0}
 .pocket .settings-header,.pocket .modal-header{position:sticky;top:0;z-index:4;align-items:center;padding:14px 0 12px;background:var(--bg-elevated)}
 .pocket .settings-header strong,.pocket .modal-header h2{font-size:21px;letter-spacing:-.03em}
@@ -224,12 +213,12 @@ html.installed #installFlow{display:none}
   .pocket .p-meta{gap:4px 8px}
   .pocket .sidebar{gap:10px}
   .pocket .first-actions button{font-size:14px}
-  #phoneNav button{font-size:10px}
+  .pocket #viewTabs button{font-size:10px}
 }
 @media (max-height:570px){
   .pocket{--bar:calc(50px + var(--pt));--nav:calc(52px + var(--pb))}
-  #phoneNav button{min-height:40px;font-size:0;gap:0}
-  #phoneNav #newTaskBtn{height:40px;width:46px;border-radius:15px}
+  .pocket #viewTabs button{min-height:40px;font-size:0;gap:0}
+  .pocket #viewTabs #newTaskBtn{height:40px;width:46px;border-radius:15px}
   .pocket #canvasName,.pocket .mapping #canvasName{display:none}
   .pocket #zoomTools{bottom:10px}
   .pocket #tools{left:10px;transform:none}

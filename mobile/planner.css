@@ -1,0 +1,164 @@
+/* Additional options remain collapsed until the user needs them. */
+.advanced {
+  color:var(--text-soft);border-block-start:1px solid var(--border);font-size:14px;
+}
+.advanced summary {cursor:pointer;padding:14px 0;font-weight:600;color:var(--text)}
+.advanced p {margin:0 0 12px;line-height:1.55}
+.advanced>div {margin-bottom:10px}
+.advanced .extra-rows>div {
+  display:grid;align-items:center;gap:8px;
+  grid-template-columns:repeat(2,minmax(0,1fr)) 36px;margin-bottom:12px;
+}
+.advanced .extra-rows button {grid-column:3;grid-row:1;width:36px;font-size:23px}
+.extra-rows :is(input,select) {
+  border:1px solid var(--border-strong);color:var(--text);background:var(--panel);min-width:0;
+  height:44px;border-radius:10px;padding:0 9px;width:100%;font-size:15px;
+}
+.advanced button {min-height:44px}
+#revisions button {display:flex;justify-content:space-between;width:100%;margin-bottom:6px;gap:8px}
+#revisions button span {white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#checklistEditor .checklist-row {
+  grid-template-columns:26px minmax(0,1fr) 40px 38px;align-items:center;gap:5px;
+}
+.check-plan {display:contents}
+.check-plan summary {display:grid;place-items:center;cursor:pointer;height:44px;color:var(--text-soft)}
+.check-plan summary::-webkit-details-marker {display:none}
+.check-plan[open] summary {color:var(--accent-strong)}
+.check-plan>div {grid-column:1/-1;grid-row:2;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.check-plan input {min-width:0}
+#checklistEditor .remove-check-item {grid-column:4;grid-row:1}
+.pocket .extra-rows input {font-size:16px}
+.pocket .check-plan input {padding:0 6px}
+.pocket .extra-rows select {font-size:13px}
+.p-meta span,.task-badges .badge {overflow-wrap:anywhere;white-space:normal;max-width:100%}
+html[data-tone=light] :is(.badge,.p-meta) .priority-medium,
+html[data-tone=light] .badge.priority-medium {color:#806118}
+html[data-tone=light] .badge.priority-high {color:#992743}
+html[data-tone=light] .badge.priority-low {color:#13644a}
+
+/* Planning workspace */
+#plannerBtn {width:auto;padding:0 10px;font-size:14px;font-weight:600}
+#plannerBtn[aria-pressed=true] {background:var(--accent-soft);color:var(--accent-strong)}
+.no-projects #plannerBtn,.pocket #plannerBtn span {display:none}
+.pocket #plannerBtn {width:44px}
+.pocket:not(.no-projects) #syncJump {display:none}
+#planner {max-width:1480px;padding:20px 24px 60px;margin:auto}
+.plan-line,.month-nav {display:flex;align-items:center;gap:8px;margin:12px 0}
+.plan-line>:first-child,.month-nav strong {margin:0 auto 0 0}
+.plan-line h1 {font-size:30px;letter-spacing:-.04em}
+#planner h2 {font-size:17px;font-weight:650;letter-spacing:-.02em}
+#planner .ghost-button {font-weight:600;font-size:14px;min-height:42px}
+#planner .pi {width:18px}
+#planner button:disabled {opacity:.55;cursor:default}
+.plan-tabs {
+  display:flex;gap:6px;border-bottom:1px solid var(--border);overflow-x:auto;scrollbar-width:none;
+}
+.plan-tabs button,.month-nav button {
+  min-height:46px;color:var(--text-soft);font-weight:600;font-size:14px;
+  background:none;padding:0 13px;
+}
+.plan-tabs button[aria-pressed=true] {color:var(--accent-strong);box-shadow:inset 0 -3px var(--accent)}
+.plan-filters {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(220px,2fr);gap:10px;margin:16px auto}
+.plan-filters :is(.select-control,.search-wrap) {max-width:none;min-width:0;width:100%;font-size:14px}
+.plan-filters :is(.select-control,input[type=search]) {height:44px;padding-right:10px;font-weight:500}
+.data-scroll {overflow:auto;border:1px solid var(--border-strong);border-radius:16px;max-height:65dvh;margin-bottom:16px}
+.data-scroll table {border-spacing:0;width:100%;font-size:14px;text-align:left;background:var(--panel-2)}
+.data-scroll th {position:sticky;top:0;z-index:2;background:var(--panel-3)}
+.data-scroll :is(td,th) {min-width:120px;max-width:280px;padding:0 13px;overflow-wrap:anywhere}
+.data-scroll tr> :first-child {position:sticky;left:0;min-width:200px}
+.data-scroll td {border-top:1px solid var(--border);color:var(--text-soft);cursor:pointer}
+.data-scroll td:first-child {background:var(--panel);box-shadow:inset 4px 0 var(--project);color:var(--text)}
+.data-scroll th:first-child {z-index:3}
+.data-scroll :is(td,th) button {background:none;color:inherit;text-align:left;font-size:14px;min-height:52px;padding:8px 0;overflow-wrap:anywhere;font-weight:610}
+.data-scroll th button {min-height:46px;white-space:nowrap;font-size:13px}
+.data-scroll tr:hover td {background:var(--panel-3)}
+.data-scroll td.late {color:var(--danger)}
+.month-nav button {border-radius:10px;background:var(--panel);min-width:44px}
+.month-nav button:not([data-shift="0"]) {font-size:22px}
+.month-nav strong {font-size:18px;text-transform:capitalize}
+.month-grid {display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-bottom:25px}
+.month-grid>div {text-align:center;font-size:13px;color:var(--text-soft);padding:10px 0}
+.month-grid button {
+  position:relative;display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;
+  min-height:74px;padding:8px;border-radius:12px;background:var(--panel);color:var(--text);font-size:14px;
+  border:1px solid var(--border);
+}
+.month-grid button.today {border-color:var(--accent-strong)}
+.month-grid button[aria-pressed=true] {color:var(--bg);background:var(--accent-strong)}
+.month-grid small {font-weight:700;position:absolute;right:9px;top:9px;color:var(--accent-strong)}
+.month-grid [aria-pressed=true] small {color:inherit}
+.month-grid strong {font-size:13px;font-weight:500;max-width:100%;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.day-task {
+  display:grid;text-align:left;gap:6px;background:var(--panel);border-radius:10px;
+  color:var(--text);padding:12px 16px;box-shadow:inset 4px 0 var(--project);width:100%;margin-bottom:8px;overflow-wrap:anywhere;
+}
+.day-task small,.period small {color:var(--text-soft)}
+.timeline {min-width:970px;background:var(--panel-2)}
+.period {display:grid;align-items:center;grid-template-columns:200px repeat(var(--days),minmax(0,1fr));width:100%;background:none;color:var(--text);text-align:left;padding:0}
+.period+.period {border-top:1px solid var(--border)}
+.period strong {font-size:14px;display:grid;gap:4px;background:var(--panel);position:sticky;left:0;padding:12px;overflow-wrap:anywhere}
+.period>small {text-align:center}
+.period strong small {font-size:11px;font-weight:450}
+.period span {background:var(--project);height:22px;display:block;border-radius:7px;margin:1px 3px}
+.period:hover {background:var(--panel-3)}
+.charts {display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr))}
+.charts article {background:var(--panel);border-radius:18px;padding:20px;align-content:center;min-width:0}
+.charts h2 {margin:0 0 14px}
+.charts .ring {display:grid;place-items:center;gap:10px}
+.ring>div {display:grid;place-items:center;background:conic-gradient(var(--accent-strong) var(--done),var(--panel-3) 0);height:120px;width:120px;border-radius:50%}
+.ring>div strong {display:grid;place-items:center;width:92px;height:92px;font-size:26px;letter-spacing:-.05em;background:var(--panel);border-radius:50%}
+.charts .ring h2 {margin:0}
+.charts .bar {
+  display:grid;grid-template-columns:36% 1fr 36px;align-items:center;gap:12px;background:none;color:var(--text);text-align:right;
+  font-size:14px;min-height:44px;width:100%;padding:0;
+}
+#planner .bar:disabled {opacity:1}
+.bar span {text-align:left;overflow-wrap:anywhere;font-size:12px;font-weight:570}
+.bar i {height:10px;border-radius:6px;background:linear-gradient(to right,var(--color) var(--size),var(--panel-3) var(--size))}
+.bar:not(:disabled):hover span {color:var(--accent-strong)}
+.pocket #planner {padding:4px var(--gutter) calc(24px + var(--pb))}
+.pocket .plan-line h1 {font-size:26px}
+.pocket .plan-tabs {justify-content:space-between;gap:0}
+.pocket .plan-tabs button {font-size:clamp(12px,3.3vw,15px);padding:0 3px}
+.pocket .plan-filters {grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.pocket .plan-filters .search-wrap {grid-column:1/-1}
+.pocket .plan-filters input[type=search] {font-size:16px}
+.pocket .data-scroll tr> :first-child {min-width:135px;max-width:154px}
+.pocket .month-grid {gap:3px;margin-bottom:14px}
+.pocket .month-grid button {padding:4px;min-height:52px;align-items:center}
+.pocket .month-grid strong {display:none}
+.pocket .month-grid small {position:static;font-size:12px}
+.pocket .month-nav {gap:4px}
+.pocket .month-nav strong {font-size:15px}
+.pocket .month-nav button {font-size:13px;padding:0 9px;min-width:40px}
+.pocket .period {grid-template-columns:145px repeat(var(--days),minmax(0,1fr))}
+
+
+#mirrors {max-width:850px;margin:12px auto}
+#mirrors>div {background:var(--panel);border-radius:16px;border:1px solid var(--border)}
+#mirrors .list-item small {display:block;font-size:12px;color:var(--text-soft);margin-top:4px}
+#mirrorField>div {max-height:230px;overflow:auto}
+#mirrorField label {display:flex;align-items:center;gap:12px;min-height:44px;cursor:pointer;overflow-wrap:anywhere}
+#mirrorField input {width:20px;height:20px;flex-shrink:0;accent-color:var(--accent)}
+
+#planOptions {margin:0 0 14px}
+#planOptions summary {cursor:pointer;color:var(--text-soft);font-weight:600;font-size:14px;min-height:44px;padding:12px 0}
+#planOptions[open] {border-bottom:1px solid var(--border);padding-bottom:10px}
+#filterCount {color:var(--accent-strong)}
+#planOptions .plan-filters {margin-top:0}
+.plan-actions,#savedViews {display:flex;gap:6px;flex-wrap:wrap}
+#savedViews>div {display:flex;align-items:center;margin-top:12px;max-width:100%;border-radius:12px;background:var(--accent-soft)}
+#savedViews button {min-height:44px;background:transparent;color:var(--accent-strong);font-size:14px;font-weight:600;padding:8px 13px;overflow-wrap:anywhere}
+#savedViews button:last-child {width:44px;flex-shrink:0;font-size:20px}
+.pocket #planTag {grid-column:1/-1}
+.pocket #planner .plan-actions button {font-size:13px;padding:8px 10px}
+#planner>.plan-filters {margin-bottom:0}
+#planner .totals {overflow-wrap:anywhere}
+.totals>div {display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:44px;color:var(--text-soft);font-size:14px}
+.totals strong {font-size:18px;color:var(--text)}
+
+#batchEdit form {display:grid;grid-template-columns:repeat(2,minmax(0,1fr)) auto;gap:8px;align-items:center}
+#batchEdit .select-control {height:44px;width:100%;min-width:0;font-size:14px;font-weight:550;padding:0 10px}
+.pocket #batchEdit form {grid-template-columns:repeat(2,minmax(0,1fr))}
+.pocket #batchEdit button {grid-column:1/-1}
+.pocket #batchEdit input {font-size:16px}

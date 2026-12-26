@@ -14,26 +14,6 @@
     let project, positions, visible, view, gesture, source, frame, selected, editingPoint;
     let mode="move", color="#7395ff", signature="", currentId, layoutCols=3;
     const pointers=new Map();
-    function isOpen(id) {
-      if (!id) return false;
-      if (!views.has(id)) {
-        let enabled=false;
-        try {enabled=localStorage.getItem("flow.view."+id)==="map";} catch {}
-        views.set(id,{enabled,x:28,y:30,z:1});
-      }
-      return views.get(id).enabled;
-    }
-    function choose(enabled) {
-      const id=active()?.id;
-      if (!id) return;
-      isOpen(id);
-      views.get(id).enabled=enabled;
-      try {localStorage.setItem("flow.view."+id,enabled?"map":"columns");} catch {}
-      window.scrollTo(0,0);
-      refresh();
-    }
-    $("columnsMode").onclick=()=>choose(false);
-    $("mapMode").onclick=()=>choose(true);
     function toolbar() {
       const labels={move:t("Déplacer"),link:t("Relier"),pen:t("Dessiner"),erase:t("Gomme"),undo:t("Annuler le tracé ou le déplacement"),fit:t("Tout afficher")};
       tools.innerHTML=Object.entries(icons).map(([id,path])=>
@@ -53,19 +33,17 @@
       if(id==="undo")return undo();
       mode=id; source=null; toolbar(); paint();
     };
-    function render(p,tasks) {
-      const enabled=isOpen(p?.id);
+    function render(p,tasks,enabled=false) {
       $("studio").classList.toggle("hidden",!enabled);
       $("workspace").classList.toggle("mapping",enabled);
-      $("board").classList.toggle("hidden",enabled);
-      $("mapMode").setAttribute("aria-pressed",enabled);
-      $("columnsMode").setAttribute("aria-pressed",!enabled);
+
       gesture=null; pointers.clear();
       if (currentId!==p?.id || (!enabled && project)) {
         history.length=0; mode="move"; source=selected=null;
         currentId=p?.id; signature=""; nodes.replaceChildren(); ink.replaceChildren();ink.cache=ink.byNode=null;
       }
       if(!enabled){ project=null;visible=positions=null; return false; }
+      if(!views.has(p.id))views.set(p.id,{x:28,y:30,z:1});
       project=p; view=views.get(p.id);
       if(!view.cols) view.cols=Math.max(1,Math.floor((surface.clientWidth+4)/(W+36)));
       layoutCols=view.cols;
@@ -81,15 +59,16 @@
     function materialize(p) {
       return {...p,tasks:p.tasks.map(task=>task.point?task:{...task,point:positions.get(task.id)})};
     }
-    function add(p,task) {
-      if(!isOpen(p.id)){
-        const pinned=p.tasks.filter(t=>t.point);
-        if(pinned.length){
-          const y=pinned.reduce((bottom,t)=>Math.max(bottom,t.point.y+H+38),0);
-          task={...task,point:xy(0,y)};
-        }
-        return {...p,tasks:[...p.tasks,task]};
+    function append(p,tasks) {
+      const pinned=p.tasks.filter(t=>t.point);
+      if(pinned.length){
+        const y=pinned.reduce((bottom,t)=>Math.max(bottom,t.point.y+H+38),0);
+        tasks=tasks.map((task,i)=>({...task,point:xy(0,y+i*(H+38))}));
       }
+      return {...p,tasks:[...p.tasks,...tasks]};
+    }
+    function add(p,task) {
+      if(project!==p)return append(p,[task]);
       const center=world(surface.clientWidth/2,surface.clientHeight/2);
       let point=editingPoint||xy(center.x-W/2,center.y-H/2);
       if(!editingPoint) {
@@ -296,7 +275,7 @@
       if(e.ctrlKey&&e.key==="z"&&!gesture){e.preventDefault();undo();}
     },true);
     new ResizeObserver(schedule).observe(surface);
-    return {render,add, resetHistory:()=>{history.length=0;},get busy(){return !!gesture;},
+    return {render,add,append, resetHistory:()=>{history.length=0;},get busy(){return !!gesture;},
       setPoint:q=>{editingPoint=q;}};
   }
   window.FlowStudio={attach};

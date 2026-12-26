@@ -30,15 +30,6 @@
     board: document.querySelector("#board"),
     projectTitle: document.querySelector("#projectTitle"),
     projectDescription: document.querySelector("#projectDescription"),
-    projectAccentDot: document.querySelector("#projectAccentDot"),
-    projectProgressText: document.querySelector("#projectProgressText"),
-    projectProgressBar: document.querySelector("#projectProgressBar"),
-    statTasks: document.querySelector("#statTasks"),
-    statDone: document.querySelector("#statDone"),
-    statDoneMeta: document.querySelector("#statDoneMeta"),
-    statInProgress: document.querySelector("#statInProgress"),
-    statDeadline: document.querySelector("#statDeadline"),
-    statDeadlineMeta: document.querySelector("#statDeadlineMeta"),
     searchInput: document.querySelector("#searchInput"),
     priorityFilter: document.querySelector("#priorityFilter"),
     modalBackdrop: document.querySelector("#modalBackdrop"),
@@ -51,7 +42,6 @@
     settingsPanel: document.querySelector("#settingsPanel"),
     closeSettingsBtn: document.querySelector("#closeSettingsBtn"),
     visualEffectsSwitch: document.querySelector("#visualEffectsSwitch"),
-    ambientParticles: document.querySelector("#ambientParticles"),
     nativeDragRegion: document.querySelector("#nativeDragRegion"),
     nativeWindowControls: document.querySelector("#nativeWindowControls"),
     nativeMinimizeBtn: document.querySelector("#nativeMinimizeBtn"),
@@ -65,7 +55,11 @@
     storageNoticeText: document.querySelector("#storageNoticeText"),
     saveStatus: document.querySelector("#saveStatus"),
   };
-  let sync, otherTab=false;
+  const $ = id => document.getElementById(id);
+  const {icon} = FlowPocket;
+  const quickDrafts = new Map();
+  let planning = null;
+  let sync, navigation, otherTab=false, atHome=false, view="columns";
   let storageReadError = null;
   let recoveryRaw = null;
 
@@ -121,10 +115,7 @@
   let attachmentEditor = null;
   let taskSavePending = false;
   let exportPending = false;
-  let glitchTimeout = null;
   let appliedTheme = "";
-  let ambientSignature = "";
-  let appliedEffects = "";
   let windowPaused = false;
   let searchTimer = null;
   let importPending = false;
@@ -136,7 +127,6 @@
   let boardIdentity = "";
   const boardCards = new Map();
   const projectStatsCache = new WeakMap();
-  const searchCache = new WeakMap();
   const previewCache = new WeakMap();
   const motionPreference = window.matchMedia("(prefers-reduced-motion: reduce)");
 
@@ -328,7 +318,37 @@
     refs.saveStatus.classList.add("save-error");
   }
 
-  function saveState(next = state, replaceCorrupt = false) {
+  // State is immutable. Keep references, never duplicate attachment bodies.
+  // Importing a backup or applying a remote workspace invalidates this history.
+  const undoEdits = [], redoEdits = [];
+  function historyButtons() {
+    $("undoEdit").disabled = !undoEdits.length;
+    $("redoEdit").disabled = !redoEdits.length;
+    $("editHistory").hidden = !undoEdits.length && !redoEdits.length;
+    refs.toastContainer.querySelector(".undo-toast")?.remove();
+  }
+  function stepHistory(redo = false) {
+    if (modalContext || importPending || otherTab || taskDrag.busy || projectOrder.busy || studio.busy) return;
+    const source = redo ? redoEdits : undoEdits;
+    const target = redo ? undoEdits : redoEdits;
+    const projects = source.at(-1);
+    if (!projects) return;
+    const previous = state.projects;
+    const active = projects.some(p => p.id===state.activeProjectId);
+    const activeProjectId = active ? state.activeProjectId : projects[0]?.id || null;
+    if (!saveState({...state,projects,activeProjectId},false,"step")) return;
+    source.pop();
+    target.push(previous);
+    studio.resetHistory();
+    historyButtons();
+    if (!active && !atHome) showHome();
+    else render();
+    toast(t(redo?"Modification rétablie":"Modification annulée"));
+  }
+  $("undoEdit").onclick = () => stepHistory();
+  $("redoEdit").onclick = () => stepHistory(true);
+
+  function saveState(next = state, replaceCorrupt = false, historyMode = "record") {
     if (otherTab) {
       toast(t("Un autre onglet a modifié Flow. Recharge la page avant de continuer."));
       return false;
@@ -340,6 +360,15 @@
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
       const changed = state.projects !== next.projects;
+      if (changed && historyMode !== "step") {
+        redoEdits.length = 0;
+        if (replaceCorrupt || historyMode === "sync") undoEdits.length = 0;
+        else {
+          undoEdits.push(state.projects);
+          if (undoEdits.length > 20) undoEdits.shift();
+        }
+        historyButtons();
+      }
       state = next;
       if(changed) sync?.dirty();
       storageReadError = null;
@@ -379,16 +408,56 @@
   }
 
   function getActiveProject() {
+    if (atHome) return null;
     return state.projects.find(p => p.id === state.activeProjectId) || state.projects[0] || null;
   }
 
-  function setActiveProject(projectId) {
-    if (!state.projects.some(project => project.id === projectId)) return;
-    if (state.activeProjectId !== projectId && !saveState({...state, activeProjectId: projectId})) return;
-    refs.searchInput.value = "";
-    refs.priorityFilter.value = "all";
+  function projectView(project) {
+    try {
+      const mode = localStorage.getItem("flow.view." + project.id);
+      if (["columns","checklist","map","pages"].includes(mode)) return mode;
+    } catch {}
+    return project.kind === "shopping" ? "checklist" : project.kind === "notebook" ? "pages" : "columns";
+  }
+
+  function showPlanning(mode,initial) {
+    if (!state.projects.length) return showHome();
+    atHome = true;
+    planning = mode;
+    refs.sidebar.classList.remove("open");
+    pocket.setSearch(false,false);
+    render(initial);
+    window.scrollTo(0,0);
+  }
+
+  function showHome() {
+    planning = null;
+    atHome = true;
+    refs.sidebar.classList.remove("open");
+    pocket.setSearch(false,false);
     render();
-    if (window.innerWidth <= 860 || pocket?.compact) {refs.sidebar.classList.remove("open");window.scrollTo(0,0);refs.board.scrollLeft=0;}
+    window.scrollTo(0,0);
+  }
+
+  function setActiveProject(projectId, mode) {
+    const project = state.projects.find(item => item.id === projectId);
+    if (!project) return false;
+    if (state.activeProjectId !== projectId && !saveState({...state,activeProjectId:projectId})) return false;
+    atHome = false;
+    planning = null;
+    refs.sidebar.classList.remove("open");
+    pocket.setSearch(false,false);
+    view = mode || projectView(project);
+    try { localStorage.setItem("flow.view." + projectId, view); } catch {}
+    render();
+    window.scrollTo(0,0);
+    refs.board.scrollLeft = 0;
+    return true;
+  }
+
+  function route() {
+    const project = getActiveProject();
+    return {id:project?.id || null, view:project ? view : planning};
   }
 
   function moveProject(id, targetId, after, keyboard = false) {
@@ -413,30 +482,15 @@
     return String(value).replace(/[&<>"']/g, char => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"})[char]);
   }
 
-  function taskProgress(task) {
-    if (task.status === "done") return 100;
-    if (task.checklist?.length) {
-      const done = task.checklist.filter(i => i.done).length;
-      return Math.round((done / task.checklist.length) * 100);
-    }
-    return { todo: 0, ready: 20, progress: 50, review: 80, done: 100 }[task.status] ?? 0;
-  }
-
-  function projectProgress(project) {
-    return projectStats(project).progress;
-  }
-
   function projectStats(project) {
     // Projects and tasks are replaced on edits; unchanged objects retain their cache.
     if (projectStatsCache.has(project)) return projectStatsCache.get(project);
-    let done = 0, active = 0, sum = 0;
+    let done = 0;
     for (const task of project.tasks) {
       if (task.status === "done") done++;
-      if (task.status === "progress" || task.status === "review") active++;
-      sum += taskProgress(task);
     }
     const total = project.tasks.length;
-    const stats = {total, done, active, progress: total ? Math.round(sum / total) : 0};
+    const stats = {total, done, progress: total ? Math.round(100 * done / total) : 0};
     projectStatsCache.set(project, stats);
     return stats;
   }
@@ -599,125 +653,22 @@
     });
   }
 
-  function randomBetween(min, max) {
-    return min + Math.random() * (max - min);
-  }
-
-  function clearAmbientEffects() {
-    if (refs.ambientParticles) refs.ambientParticles.replaceChildren();
-  }
-
-  function createAmbientParticle(className, styleVars = {}) {
-    if (!refs.ambientParticles) return null;
-    const particle = document.createElement("span");
-    particle.className = `ambient-particle ${className}`;
-    Object.entries(styleVars).forEach(([key, value]) => particle.style.setProperty(key, value));
-    refs.ambientParticles.appendChild(particle);
-    return particle;
-  }
-
-  function refreshAmbientEffects(force = false) {
-    if (!refs.ambientParticles) return;
-    const reducedMotion = motionPreference.matches;
-    const effectsEnabled = prefs.visualEffects !== false;
-    const signature = `${prefs.baseTheme}-${prefs.tone}-${effectsEnabled ? "effects" : "static"}-${reducedMotion ? "reduced" : "motion"}-${window.innerWidth < 700 ? "small" : "large"}`;
-    if (!force && ambientSignature === signature) return;
-    ambientSignature = signature;
-    clearAmbientEffects();
-    if (!effectsEnabled || reducedMotion) return;
-
-    const theme = prefs.baseTheme || "classic";
-
-    if (theme === "peaceful") {
-      const count = window.innerWidth < 700 ? 8 : 14;
-      for (let i = 0; i < count; i++) {
-        const leaf = Math.random() < 0.52;
-        const size = randomBetween(8, leaf ? 17 : 14);
-        const x = randomBetween(2, 98);
-        const duration = randomBetween(22, 42);
-        const delay = -randomBetween(0, duration);
-        const drift1 = randomBetween(-70, 70);
-        const drift2 = randomBetween(-120, 120);
-        const drift3 = randomBetween(-55, 55);
-        const rot1 = randomBetween(-70, 70);
-        const rot2 = rot1 + randomBetween(160, 420);
-        const opacity = randomBetween(.24, .62);
-        const hue = Math.floor(randomBetween(0, 4));
-        createAmbientParticle(leaf ? `peace-leaf hue-${hue}` : `peace-petal hue-${hue}`, {
-          "--particle-x": `${x}vw`,
-          "--particle-size": `${size}px`,
-          "--particle-duration": `${duration}s`,
-          "--particle-delay": `${delay}s`,
-          "--particle-drift-1": `${drift1}px`,
-          "--particle-drift-2": `${drift2}px`,
-          "--particle-drift-3": `${drift3}px`,
-          "--particle-rot-1": `${rot1}deg`,
-          "--particle-rot-2": `${rot2}deg`,
-          "--particle-opacity": opacity.toFixed(2)
-        });
-      }
-      return;
-    }
-
-    if (theme === "cyberpunk") {
-      const count = window.innerWidth < 700 ? 5 : 9;
-      for (let i = 0; i < count; i++) {
-        createAmbientParticle(`cyber-fragment fragment-${i % 3}`, {
-          "--fragment-x": `${randomBetween(3, 94)}vw`,
-          "--fragment-y": `${randomBetween(8, 94)}vh`,
-          "--fragment-w": `${randomBetween(18, 82)}px`,
-          "--fragment-delay": `${-randomBetween(0, 9)}s`,
-          "--fragment-duration": `${randomBetween(5, 11)}s`
-        });
-      }
-      return;
-    }
-
-    const count = window.innerWidth < 700 ? 2 : 4;
-    for (let i = 0; i < count; i++) {
-      createAmbientParticle(`classic-orb orb-${i % 3}`, {
-        "--orb-x": `${randomBetween(4, 92)}vw`,
-        "--orb-y": `${randomBetween(8, 92)}vh`,
-        "--orb-size": `${randomBetween(100, 240)}px`,
-        "--orb-delay": `${-randomBetween(0, 18)}s`,
-        "--orb-duration": `${randomBetween(18, 34)}s`
-      });
-    }
-  }
-
   function themeMetaColor(baseTheme, tone) {
     const key = `${baseTheme}-${tone}`;
     return {
-      "classic-dark": "#111318",
+      "classic-dark": "#0e101c",
       "classic-light": "#f3f5f8",
-      "peaceful-dark": "#1d2325",
-      "peaceful-light": "#f8f7fb",
+      "peaceful-dark": "#162325",
+      "peaceful-light": "#f4faf6",
       "cyberpunk-dark": "#06080b",
       "cyberpunk-light": "#eef3f2"
     }[key] || "#111318";
-  }
-
-  function queueGlitchLoop() {
-    if (glitchTimeout) {
-      clearTimeout(glitchTimeout);
-      glitchTimeout = null;
-    }
-
-    document.body.classList.remove("cyber-glitch-burst");
-    if (document.hidden || windowPaused || motionPreference.matches || prefs.visualEffects === false || prefs.baseTheme !== "cyberpunk") return;
-
-    const delay = 2600 + Math.random() * 5200;
-    glitchTimeout = setTimeout(() => {
-      document.body.classList.add("cyber-glitch-burst");
-      glitchTimeout = setTimeout(() => queueGlitchLoop(), 150);
-    }, delay);
   }
 
   function applyTheme() {
     const baseTheme = prefs.baseTheme || "classic";
     const tone = prefs.tone === "light" ? "light" : "dark";
     const composite = `${baseTheme}-${tone}`;
-    const effects = `${baseTheme}-${prefs.visualEffects}-${motionPreference.matches}-${document.hidden}-${windowPaused}`;
 
     refs.html.dataset.ui = baseTheme;
     refs.html.dataset.tone = tone;
@@ -748,14 +699,10 @@
       appliedTheme = composite;
     }
 
-    if (appliedEffects !== effects) {
-      appliedEffects = effects;
-      queueGlitchLoop();
-    }
-    refreshAmbientEffects();
+    FlowScenery.apply(baseTheme);
   }
 
-  function render() {
+  function render(initialProject) {
     taskDrag.cancel();
     i18n.setLanguage(prefs.language);
     if (appliedLanguage !== i18n.locale) {
@@ -776,45 +723,43 @@
     renderProjects();
 
     const project = getActiveProject();
-    const hasProject = Boolean(project);
-    refs.workspace.classList.toggle("hidden", !hasProject);
-    refs.emptyState.classList.toggle("hidden", hasProject);
+    refs.html.classList.toggle("no-projects", !state.projects.length);
+    refs.html.classList.toggle("at-home", !project);
+    refs.workspace.classList.toggle("hidden", !project);
+    if (!state.projects.length) planning = null;
+    refs.emptyState.classList.toggle("hidden", !!project || !!planning);
+    $("planner").hidden = !planning;
+    $("plannerBtn").setAttribute("aria-pressed",!!planning);
+    if (navigation) queueMicrotask(navigation.track);
 
+    const previous = refs.workspace.dataset.active;
+    if (previous !== project?.id) {
+      if (previous && $("ideaText").value && state.projects.some(p => p.id === previous)) quickDrafts.set(previous,$("ideaText").value);
+      $("ideaText").value = quickDrafts.get(project?.id) || "";
+      quickDrafts.delete(project?.id);
+      if (project) {
+        refs.workspace.dataset.active = project.id;
+        view = projectView(project);
+      } else delete refs.workspace.dataset.active;
+      refs.searchInput.value = "";
+      refs.priorityFilter.value = "all";
+    }
     if (!project) {
+      clearTimeout(searchTimer);
       studio.render(null,[]);
-      pocket?.update(null);
-      refs.breadcrumbProject.textContent = t("Aucun projet");
+      pocket.update(null);
+      workspace.checklist(null);
+      if (planning) planner.render(planning,initialProject);
+      else workspace.home();
+      refs.breadcrumbProject.textContent = t(planning?"Planning":"Mon espace");
       refs.board.replaceChildren();
+      $("pages").replaceChildren();
       boardCards.clear();
       boardIdentity = "";
       return;
     }
-
-    if(refs.workspace.dataset.active!==project.id){
-      document.querySelector("#ideaText").value="";
-      refs.workspace.dataset.active=project.id;
-    }
-    refs.breadcrumbProject.textContent = project.name;
-    refs.projectTitle.textContent = project.name;
-    refs.projectDescription.textContent = project.description || t("Aucune description.");
-    refs.projectDescription.classList.toggle("no-description",!project.description);
-    refs.projectAccentDot.style.background = project.color || COLORS[0];
-
-    const progress = projectProgress(project);
-    refs.projectProgressText.textContent = `${progress}%`;
-    refs.projectProgressBar.style.width = `${progress}%`;
-
-    const {total, done, active} = projectStats(project);
-    const due = dueInfo(project.dueDate);
-
-    refs.statTasks.textContent = String(total);
-    refs.statDone.textContent = String(done);
-    refs.statDoneMeta.textContent = total ? t("{count}% des tâches", {count: Math.round((done / total) * 100)}) : t("aucune tâche");
-    refs.statInProgress.textContent = String(active);
-    refs.statDeadline.textContent = due.label;
-    refs.statDeadlineMeta.textContent = due.meta;
-    refs.statDeadlineMeta.style.color = due.overdue ? "var(--danger)" : "";
-
+    refs.breadcrumbProject.textContent = refs.projectTitle.textContent = project.name;
+    refs.projectDescription.textContent = project.description;
     renderBoard(project);
   }
 
@@ -829,17 +774,19 @@
     }
 
     const markup = state.projects.map(project => {
-      const progress = projectProgress(project);
+      const progress = projectStats(project).progress;
       const taskCount = project.tasks.length;
       return `
         <div class="project-row" data-project-row="${escapeHtml(project.id)}">
-        <button class="project-nav-item ${project.id === state.activeProjectId ? "active" : ""}" data-project-id="${escapeHtml(project.id)}" type="button" aria-current="${project.id === state.activeProjectId ? "true" : "false"}">
+        <button class="project-nav-item ${!atHome && project.id === state.activeProjectId ? "active" : ""}" data-project-id="${escapeHtml(project.id)}" type="button" aria-current="${!atHome && project.id === state.activeProjectId ? "true" : "false"}">
           <span class="project-nav-dot" style="background:${escapeHtml(project.color || COLORS[0])}"></span>
           <span class="project-nav-copy">
             <span class="project-nav-title">${escapeHtml(project.name)}</span>
-            <span class="project-nav-meta">${t(taskCount === 1 ? "{count} tâche" : "{count} tâches", {count: taskCount})}</span>
+            <span class="project-nav-meta">${project.kind === "notebook" ? t(project.pages?.length === 1 ? "{count} page" : "{count} pages",{count:project.pages?.length || 0}) :
+              project.kind === "shopping" ? t("{done} sur {total}",{done:projectStats(project).done,total:taskCount}) :
+              t(taskCount === 1 ? "{count} tâche" : "{count} tâches", {count:taskCount})}</span>
           </span>
-          <span class="project-nav-progress">${progress}%</span>
+          <span class="project-nav-progress">${project.kind === "notebook" ? icon("page") : progress+"%"}</span>
         </button>
         ${state.projects.length > 1 ? `<button class="project-order-handle" type="button"
           aria-label="${escapeHtml(t("Déplacer le projet {name}", {name: project.name}))}"
@@ -856,31 +803,30 @@
     renderProjects.markup = markup;
   }
 
-  function groupedTasks(project) {
-    const q = refs.searchInput.value.trim().toLowerCase();
-    const priority = refs.priorityFilter.value;
-    const groups = Object.fromEntries(STATUSES.map(status => [status.id, []]));
-    for (const task of project.tasks) {
-      if (priority !== "all" && task.priority !== priority) continue;
-      if (q) {
-        let haystack = searchCache.get(task);
-        if (haystack == null) {
-          haystack = [task.title, task.description, ...task.checklist.map(item => item.text)].join(" ").toLowerCase();
-          searchCache.set(task, haystack);
-        }
-        if (!haystack.includes(q)) continue;
-      }
-      groups[task.status]?.push(task);
-    }
-    return groups;
-  }
-
   function renderBoard(project) {
     clearTimeout(searchTimer);
-    const groups = groupedTasks(project);
-    const canvas=studio.render(project,Object.values(groups).flat());
-    pocket?.update(project,groups);
-    if (canvas) {
+    const query = FlowWorkspace.fold(refs.searchInput.value.trim());
+    const priority = refs.priorityFilter.value;
+    const columns = view === "columns", list = view === "checklist", notes = view === "pages";
+    refs.workspace.dataset.view = view;
+    for (const button of $("viewTabs").querySelectorAll("[data-view]")) {
+      button.setAttribute("aria-pressed",button.dataset.view === view);
+    }
+    refs.board.classList.toggle("hidden",!columns);
+    $("projectChecklist").hidden = !list;
+    $("pages").hidden = !notes;
+    refs.priorityFilter.hidden = notes;
+    const tasks = notes ? [] : project.tasks.filter(task =>
+      (priority === "all" || task.priority === priority) && FlowWorkspace.matches(task,query));
+    const groups = columns ? Object.fromEntries(STATUSES.map(status => [status.id, []])) : null;
+    if (columns) for (const task of tasks) groups[task.status].push(task);
+    pocket.update(project,groups);
+    workspace.mirrors(columns || list ? project : null,query,priority);
+    studio.render(project,tasks,view === "map");
+    workspace.checklist(list ? project : null,tasks);
+    if (notes) pages.render(project,query);
+    else if ($("pages").childElementCount) $("pages").replaceChildren();
+    if (!columns) {
       if(boardIdentity){boardIdentity="";boardCards.clear();refs.board.replaceChildren();}
       return;
     }
@@ -949,6 +895,14 @@
     if (focusedId && !focusedCard.isConnected) boardCards.get(focusedId)?.node.querySelector(".task-menu")?.focus({preventScroll:true});
   }
 
+  function renderTags(task) {
+    if (!task.tags?.length) return "";
+    return `<div class="task-tags">${task.tags.map(tag => {
+      const color = COLORS[Array.from(tag).reduce((sum,c) => sum+c.codePointAt(0),0) % COLORS.length];
+      return `<span style="--label:${color}">${escapeHtml(tag)}</span>`;
+    }).join("")}</div>`;
+  }
+
   function renderTaskCard(task) {
     if (pocket?.compact) return pocket.card(task);
     const checklistTotal = task.checklist?.length || 0;
@@ -959,12 +913,15 @@
     return `
       <article class="task-card" draggable="false" data-task-id="${escapeHtml(task.id)}">
         <div class="task-topline">
+          <button type="button" class="card-check" role="checkbox" aria-checked="${task.status==="done"}" aria-label="${escapeHtml(task.title)}">${icon("check")}</button>
           <span class="touch-grip" aria-hidden="true">⠿</span><h3 class="task-title">${escapeHtml(task.title)}</h3>
           <button class="task-menu" type="button" title="${escapeHtml(t("Modifier"))}" aria-label="${escapeHtml(t("Modifier {title}", {title: task.title}))}">•••</button>
         </div>
         ${task.description ? `<p class="task-description">${escapeHtml(cachedPreview(task))}</p>` : ""}
+        ${renderTags(task)}
         <div class="task-badges">
           ${task.description?.length >= 1000 ? `<span class="badge prompt-size">PROMPT ${formatCharacterCount(task.description.length)}</span>` : ""}
+          ${task.owner?`<span class="badge">${escapeHtml(task.owner)}</span>`:""}
           <span class="badge priority-${escapeHtml(task.priority)}">${priorityLabel(task.priority)}</span>
           ${task.attachments?.length ? `<span class="badge">${t(task.attachments.length === 1 ? "{count} fichier" : "{count} fichiers", {count: formatCharacterCount(task.attachments.length)})}</span>` : ""}
           ${dueLabel ? `<span class="badge ${due.overdue && task.status !== "done" ? "overdue" : ""}">◷ ${dueLabel}</span>` : ""}
@@ -979,15 +936,82 @@
     return previewCache.get(task);
   }
 
-  function moveTask(taskId, newStatus) {
+  function moveTask(taskId, newStatus, drop) {
     const project = getActiveProject();
     const task = project?.tasks.find(t => t.id === taskId);
-    if (!task || task.status === newStatus || !STATUSES.some(s => s.id === newStatus)) return;
-    const moved = {...task, status: newStatus,
-      checklist: newStatus === "done" ? task.checklist.map(item => ({...item, done: true})) : task.checklist};
-    if (!saveProject({...project, tasks: project.tasks.map(item => item.id === taskId ? moved : item)})) return;
+    if (!task || !STATUSES.some(s => s.id === newStatus)) return;
+    const moved = FlowWorkspace.withStatus(task,newStatus);
+    let tasks;
+    if (drop) {
+      tasks = project.tasks.filter(item => item !== task);
+      const target = tasks.findIndex(item => item.id === drop.before);
+      const last = tasks.findLastIndex(item => item.status === newStatus);
+      const index = target >= 0 ? target : last >= 0 ? last+1 : tasks.length;
+      tasks.splice(index,0,moved);
+      if (tasks.every((item,i) => item === project.tasks[i])) return;
+    } else {
+      if (task === moved) return;
+      tasks = project.tasks.map(item => item === task ? moved : item);
+    }
+    if (!saveProject({...project,tasks})) return;
     render();
-    toast(t("Tâche déplacée vers « {status} »", {status: STATUSES.find(s => s.id === newStatus)?.label}));
+    if (moved !== task) toast(t("Tâche déplacée vers « {status} »", {status: STATUSES.find(s => s.id === newStatus).label}));
+  }
+
+  function createCollection(kind,name,contents={}) {
+    const project = {id:uid("project"),kind,name,description:"",color:kind==="shopping"?"#54d6a0":"#b77cff",
+      dueDate:"",createdAt:Date.now(),tasks:[],...contents};
+    if (!saveState({...state,projects:[...state.projects,project],activeProjectId:project.id})) return false;
+    setActiveProject(project.id);
+    return true;
+  }
+
+  function createList() {
+    if (importPending || modalContext) return;
+    const names = new Set(state.projects.map(p => p.name));
+    const base = t("Courses");
+    let name = base;
+    for (let i=2;names.has(name);i++) name = base+" "+i;
+    if (createCollection("shopping",name)) $("ideaText").focus();
+  }
+
+  function openPage(id, standalone=false) {
+    if (importPending || (modalContext && !closeModal())) return;
+    const project = standalone ? state.projects.find(p => p.kind === "notebook" && p.inbox === true) : getActiveProject();
+    const page = project?.pages?.find(item => item.id === id);
+    if (id && !page) return;
+    refs.sidebar.classList.remove("open");
+    modalContext = {type:"page",id};
+    refs.modalTitle.textContent = t(page ? "Modifier la page" : standalone ? "Nouvelle note" : "Nouvelle page");
+    refs.modalKicker.textContent = project?.name || t("Mes notes");
+    function commit(list) {
+      if (project) {
+        if (!saveProject({...project,pages:list})) return;
+        closeModal(true);
+        if (!page) setActiveProject(project.id,"pages");
+        else render();
+        if (list.length < (project.pages?.length || 0)) toast(t("Page supprimée"),true);
+      } else if (createCollection("notebook",t("Mes notes"),{pages:list,inbox:true})) closeModal(true);
+    }
+    const list = project?.pages || [];
+    pages.edit(page, fields => {
+      const updated = {...(page || {id:uid("page"),createdAt:Date.now()}),...fields};
+      if (page && (page.title!==updated.title || page.body!==updated.body)) {
+        const version = {savedAt:Date.now(),title:page.title,body:page.body};
+        updated.revisions = [version,...(page.revisions || [])].slice(0,10);
+      }
+      commit(page ? list.map(item => item === page ? updated : item) : [updated,...list]);
+    }, () => commit(list.filter(item => item !== page)),list);
+    showModal(page ? "#pageText" : "#pageName");
+  }
+
+  function fromTemplate(source) {
+    const name = prompt(t("Nom de la copie sans dates ni progression"),t("Copie · ")+source.name);
+    if (!name?.trim()) return;
+    const project = FlowProductivity.fromTemplate(source,name.trim().slice(0,80),uid);
+    if (saveState({...state,projects:[...state.projects,project],activeProjectId:project.id})) {
+      setActiveProject(project.id,view);
+    }
   }
 
   function openProjectModal(projectId = null) {
@@ -1004,6 +1028,15 @@
         <input id="projectNameField" name="name" maxlength="80" required value="${escapeHtml(existing?.name || "")}" placeholder="${escapeHtml(t("Ex. EternalZ, Portfolio, Formation…"))}" />
       </div>
 
+      ${existing ? "" : `<div class="form-field">
+        <label for="startView">${t("Vue initiale")}</label>
+        <select id="startView" name="startView">
+          <option value="columns">${t("Tâches")}</option>
+          <option value="checklist">${t("Checklist")}</option>
+          <option value="pages">${t("Pages")}</option>
+          <option value="map">${t("Canevas")}</option>
+        </select>
+      </div>`}
       <div class="form-field">
         <label for="projectDescriptionField">${t("DESCRIPTION")}</label>
         <textarea id="projectDescriptionField" name="description" maxlength="400" placeholder="${escapeHtml(t("Une phrase pour résumer l’objectif du projet."))}">${escapeHtml(existing?.description || "")}</textarea>
@@ -1012,7 +1045,7 @@
       <div class="form-grid">
         <div class="form-field">
           <label for="projectDueDateField">${t("DEADLINE")}</label>
-          <input id="projectDueDateField" name="dueDate" type="date" value="${escapeHtml(existing?.dueDate || "")}" />
+          <input id="projectDueDateField" name="dueDate" type="date" max="9999-12-31" value="${escapeHtml(existing?.dueDate || "")}" />
         </div>
         <div class="form-field">
           <label>${t("COULEUR")}</label>
@@ -1023,6 +1056,7 @@
         </div>
       </div>
 
+      <details id="rules"></details>
       <div class="modal-actions">
         <span class="form-hint">${t("Les modifications sont enregistrées localement.")}</span>
         <div class="modal-actions-right">
@@ -1040,6 +1074,7 @@
     });
 
     refs.modalForm.querySelector("[data-modal-cancel]").addEventListener("click", closeModal);
+    modalContext.rules = productivity.rules(existing);
     refs.modalForm.onsubmit = submitProjectForm;
     showModal("#projectNameField");
   }
@@ -1053,6 +1088,8 @@
 
     const fields = {name, description: String(fd.get("description") || "").trim(), dueDate: String(fd.get("dueDate") || ""), color: String(fd.get("color") || COLORS[0])};
     const editing = Boolean(modalContext?.id);
+    const rules = modalContext.rules();
+    if (rules.length || editing && getActiveProject()?.rules) fields.rules = rules;
     if (modalContext?.id) {
       const project = state.projects.find(p => p.id === modalContext.id);
       if (!project) return;
@@ -1068,20 +1105,49 @@
     }
 
     closeModal(true);
-    refs.searchInput.value = "";
-    refs.priorityFilter.value = "all";
-    render();
+    if (editing) render();
+    else setActiveProject(state.activeProjectId,fd.get("startView"));
     toast(editing ? t("Projet mis à jour") : t("Projet créé"));
   }
 
+  function editBatch(rows,key,value) {
+    if (modalContext || importPending || !["status","priority","owner","tag","dueDate"].includes(key)) return false;
+    if (key==="dueDate" && rows.some(({task})=>task.startDate && task.startDate>value)) {
+      alert(t("Le début doit précéder l’échéance."));
+      return false;
+    }
+    const selected = new Set(rows.map(({task})=>task));
+    const day = todayISO();
+    const projects = state.projects.map(project=>{
+      let changed = false;
+      const tasks = project.tasks.map(task=>{
+        if (!selected.has(task) || task[key]===value || key==="tag" && task.tags?.includes(value)) return task;
+        changed = true;
+        if (key==="status") return FlowWorkspace.withStatus(task,value);
+        if (key==="tag") return {...task,tags:[...(task.tags||[]),value]};
+        return {...task,[key]:value};
+      });
+      return changed ? FlowProductivity.automate(project,{...project,tasks},day,uid,studio.append) : project;
+    });
+    if (projects.every((project,i)=>project===state.projects[i])) {
+      toast(t("Aucune tâche modifiée"));
+      return false;
+    }
+    if (!saveState({...state,projects})) return false;
+    render();
+    toast(t("Tâches mises à jour"),true);
+    return true;
+  }
+
   function saveProject(project) {
+    const previous = state.projects.find(p => p.id===project.id);
+    project = FlowProductivity.automate(previous,project,todayISO(),uid,studio.append);
     return saveState({...state, projects: state.projects.map(item => item.id === project.id ? project : item)});
   }
 
-  function openTaskModal(taskId = null, defaultStatus = "todo", point = null) {
+  function openTaskModal(taskId = null, defaultStatus = "todo", point = null, project = getActiveProject(), date = "") {
     if (importPending) return;
     if (modalContext && !closeModal()) return;
-    const project = getActiveProject();
     if (!project) return;
     const existing = taskId ? project.tasks.find(t => t.id === taskId) : null;
 
@@ -1090,6 +1156,7 @@
     refs.modalKicker.textContent = existing ? t("MODIFIER LA TÂCHE") : t("NOUVELLE TÂCHE");
     refs.modalTitle.textContent = existing ? t("Détails de la tâche") : t("Créer une tâche");
 
+    if (project !== getActiveProject()) refs.modalTitle.textContent += " · " + project.name;
     const checklist = existing?.checklist?.length ? existing.checklist : [];
 
     refs.modalForm.innerHTML = `
@@ -1132,10 +1199,31 @@
       </div>
 
       <div class="form-field">
-        <label for="taskDueDateField">${t("DEADLINE")}</label>
-        <input id="taskDueDateField" name="dueDate" type="date" value="${escapeHtml(existing?.dueDate || "")}" />
+        <label for="taskDueDateField">${t("Échéance")}</label>
+        <input id="taskDueDateField" name="dueDate" type="date" max="9999-12-31" value="${escapeHtml(existing?.dueDate || date)}" />
       </div>
 
+      <div class="form-field">
+        <label for="taskTags">${t("Étiquettes")}</label>
+        <input id="taskTags" name="tags" placeholder="${t("Sépare les étiquettes par des virgules")}" value="${escapeHtml((existing?.tags || []).join(", "))}">
+      </div>
+      <details class="advanced" id="taskPlanning" ${existing?.startDate||existing?.owner||existing?.repeat?"open":""}>
+        <summary>${t("Début, responsable et répétition")}</summary>
+        <div class="form-grid">
+          <div class="form-field"><label for="taskStart">${t("Début")}</label>
+            <input id="taskStart" type="date" max="9999-12-31" name="startDate" value="${escapeHtml(existing?.startDate || "")}"></div>
+          <div class="form-field"><label for="taskOwner">${t("Responsable")}</label>
+            <input id="taskOwner" name="owner" value="${escapeHtml(existing?.owner || "")}"></div>
+        </div>
+        <div class="form-field"><label for="taskRepeat">${t("Recréer la tâche une fois terminée")}</label>
+          <select id="taskRepeat" name="repeat">
+            ${[["","Jamais"],["daily","Chaque jour"],["weekly","Chaque semaine"],["monthly","Chaque mois"]].map(([value,label])=>
+              `<option value="${value}" ${existing?.repeat===value?"selected":""}>${t(label)}</option>`).join("")}
+          </select>
+        </div>
+      </details>
+      <details id="customFields"></details>
+      ${workspace.mirrorField(project,existing)}
       <section id="attachmentEditor" class="form-field attachment-editor" aria-labelledby="attachmentHeading">
         <div class="attachment-header">
           <span id="attachmentHeading">${t("Pièces jointes")}</span>
@@ -1173,6 +1261,15 @@
     `;
 
     refs.modalForm.querySelector("[data-modal-cancel]").addEventListener("click", closeModal);
+    modalContext.fields = productivity.fields(project,existing);
+    if (!planning && project.kind === "shopping" && view === "checklist") {
+      refs.modalTitle.textContent = t(existing ? "Modifier l’article" : "Ajouter un article");
+      const details = document.createElement("details");
+      details.className = "item-options";
+      details.innerHTML = `<summary>${t("Plus de détails")}</summary>`;
+      for (const field of refs.modalForm.querySelectorAll(":scope > :not(:first-child,.modal-actions)")) details.append(field);
+      refs.modalForm.querySelector(".modal-actions").before(details);
+    }
     refs.modalForm.querySelector("#addChecklistBtn").addEventListener("click", () => addChecklistRow());
     refs.modalForm.querySelector("#deleteTaskBtn")?.addEventListener("click", () => deleteTask(existing.id));
     refs.modalForm.querySelector("#copyPromptBtn")?.addEventListener("click", copyTaskPrompt);
@@ -1194,6 +1291,11 @@
       <div class="checklist-row" data-check-id="${escapeHtml(id)}">
         <input type="checkbox" class="check-done" ${item?.done ? "checked" : ""} aria-label="${escapeHtml(t("Sous-étape terminée"))}" />
         <input type="text" class="check-text" maxlength="140" value="${escapeHtml(item?.text || "")}" placeholder="${escapeHtml(t("Sous-étape…"))}" />
+        <details class="check-plan" ${item?.owner||item?.dueDate?"open":""}>
+          <summary aria-label="${t("Planifier la sous-étape")}">${icon("calendar")}</summary>
+          <div><input class="check-owner" placeholder="${t("Responsable")}" aria-label="${t("Responsable")}" value="${escapeHtml(item?.owner || "")}">
+            <input type="date" max="9999-12-31" class="check-date" aria-label="${t("Échéance")}" value="${escapeHtml(item?.dueDate || "")}"></div>
+        </details>
         <button type="button" class="remove-check-item" title="${escapeHtml(t("Supprimer"))}" aria-label="${escapeHtml(t("Supprimer la sous-étape"))}">×</button>
       </div>
     `;
@@ -1210,7 +1312,9 @@
       .map(row => ({
         id: row.dataset.checkId || uid("check"),
         text: row.querySelector(".check-text").value.trim(),
-        done: row.querySelector(".check-done").checked
+        done: row.querySelector(".check-done").checked,
+        ...(row.querySelector(".check-date").value ? {dueDate:row.querySelector(".check-date").value} : {}),
+        ...(row.querySelector(".check-owner").value.trim() ? {owner:row.querySelector(".check-owner").value.trim()} : {})
       }))
       .filter(item => item.text);
   }
@@ -1234,12 +1338,40 @@
       dueDate: String(fd.get("dueDate") || ""),
       checklist: collectChecklist()
     };
+    for (const key of ["owner","startDate","repeat"]) {
+      const value = String(fd.get(key) || "").trim();
+      if (value || editingTask?.[key]) data[key] = value;
+    }
+    if (data.startDate && data.dueDate && data.startDate>data.dueDate) {
+      $("taskPlanning").open=true;
+      $("taskStart").setCustomValidity(t("Le début doit précéder l’échéance."));
+      $("taskStart").reportValidity();
+      return;
+    }
+    const mirrorTo = fd.getAll("mirrorTo");
+    if (mirrorTo.length || editingTask?.mirrorTo) data.mirrorTo = mirrorTo;
+    const fields = modalContext.fields();
+    if (fields.length || editingTask?.fields) data.fields = fields;
+    const enteredTags = String(fd.get("tags") || "");
+    const tags = enteredTags === editingTask?.tags?.join(", ") ? editingTask.tags :
+      [...new Set(enteredTags.split(",").map(tag => tag.trim()).filter(Boolean))];
+    if (tags.length || editingTask?.tags) data.tags = tags;
     const editor = attachmentEditor;
     if (editor.items.length || editingTask?.attachments) {
       data.attachments = editor.items.slice();
     }
 
-    if (data.status === "done") data.checklist.forEach(i => i.done = true);
+    if (data.status === "done") {
+      if (editingTask?.status !== "done") {
+        data.beforeDone = {status:editingTask?.status || "todo",unchecked:data.checklist.filter(item=>!item.done).map(item=>item.id)};
+      }
+      data.checklist.forEach(i => i.done = true);
+    } else if (editingTask?.beforeDone) {
+      if (JSON.stringify(data.checklist) === JSON.stringify(editingTask.checklist)) {
+        data.checklist = FlowWorkspace.withStatus(editingTask,data.status).checklist;
+      }
+      data.beforeDone = undefined;
+    }
 
     taskSavePending = true;
     const panel = refs.modalForm.querySelector("#attachmentEditor");
@@ -1276,7 +1408,7 @@
 
   function deleteTask(taskId) {
     if (taskSavePending) return;
-    const project = getActiveProject();
+    const project = state.projects.find(item => item.id === modalContext?.projectId);
     const task = project?.tasks.find(t => t.id === taskId);
     if (!task) return;
     if (!confirm(t("Supprimer la tâche « {title} » ?", {title: task.title}))) return;
@@ -1286,18 +1418,23 @@
     studio.resetHistory();
     closeModal(true);
     render();
-    toast(t("Tâche supprimée"));
+    toast(t("Tâche supprimée"),true);
   }
 
   function deleteProject() {
     const project = getActiveProject();
     if (!project) return;
-    if (!confirm(t("Supprimer définitivement le projet « {name} » et toutes ses tâches ?", {name: project.name}))) return;
+    if (!confirm(t("Supprimer le projet « {name} » et toutes ses tâches ?", {name: project.name}))) return;
 
-    const projects = state.projects.filter(p => p.id !== project.id);
+    const projects = state.projects.filter(p => p.id !== project.id).map(p => {
+      if (!p.tasks.some(task => task.mirrorTo?.includes(project.id))) return p;
+      return {...p,tasks:p.tasks.map(task => task.mirrorTo?.includes(project.id) ?
+        {...task,mirrorTo:task.mirrorTo.filter(id => id !== project.id)} : task)};
+    });
     if (!saveState({...state, projects, activeProjectId: projects[0]?.id || null})) return;
-    render();
-    toast(t("Projet supprimé"));
+    quickDrafts.delete(project.id);
+    showHome();
+    toast(t("Projet supprimé"),true);
   }
 
   function showModal(focusSelector) {
@@ -1326,9 +1463,10 @@
     attachmentEditor?.dispose();
     attachmentEditor = null;
     refs.modalForm.innerHTML = "";
+    refs.modalForm.onsubmit = null;
     modalContext = null;
     document.querySelector(".app-shell").inert = false;
-    if (modalReturnFocus?.isConnected) modalReturnFocus.focus();
+    if (modalReturnFocus?.isConnected) modalReturnFocus.focus({preventScroll:true});
     return true;
   }
 
@@ -1375,13 +1513,28 @@
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
-  async function importData(file) {
-    if (!file || importPending || exportPending) return;
+  async function importData(files) {
+    if (!files.length || importPending || exportPending) return;
     importPending = true;
     refs.importInput.disabled = true;
     try {
-      const text = await file.text();
-      const parsed = JSON.parse(text.replace(/^\uFEFF/, ""));
+      const markdown = files.every(file=>/\.(md|markdown)$/i.test(file.name));
+      const csv = files.length===1 && /\.csv$/i.test(files[0].name);
+      if (!markdown && files.length !== 1) { alert(t("Choisis un fichier JSON, un CSV ou plusieurs fichiers Markdown.")); return; }
+      const parsed = markdown || csv ? null : JSON.parse((await files[0].text()).replace(/^\uFEFF/, ""));
+      if (markdown || csv || (Array.isArray(parsed?.lists) && Array.isArray(parsed?.cards))) {
+        const record = csv ? FlowImports.database(await files[0].text(),files[0].name,uid,t) : markdown ? await FlowImports.markdown(files,uid,t) : FlowImports.trello(parsed,uid);
+        const [project] = FlowDataModel.normalizeState({projects:[record]},uid).projects;
+        const message = csv ? t("Ajouter {count} lignes dans un nouveau projet ? Les colonnes non reconnues deviennent des champs personnalisés.",{count:project.tasks.length}) :
+          markdown ? t("Ajouter {count} page(s) Markdown dans un nouveau carnet ?",{count:files.length}) :
+          t("Ajouter {count} cartes Trello actives ? Les pièces jointes, commentaires et archives sont exclus.",{count:project.tasks.length});
+        if (!confirm(message)) return;
+        if (saveState({...state,projects:[...state.projects,project],activeProjectId:project.id})) {
+          setActiveProject(project.id);
+          toast(t("Données importées"));
+        }
+        return;
+      }
       const incoming = FlowDataModel.normalizeState(parsed?.state ?? parsed, uid);
       const incomingPrefs = parsed?.prefs ? FlowDataModel.normalizePrefs(parsed.prefs) : null;
       const blobs = await FlowAttachments.importFiles(FlowAttachments.references(incoming), parsed?.attachmentFiles);
@@ -1395,6 +1548,11 @@
       if (legacyId) localStorage.setItem("projectflow.migration.v9", legacyId);
       await FlowAttachments.put(blobs);
       if (!saveState(incoming, true)) return;
+      quickDrafts.clear();
+      $("ideaText").value = "";
+      refs.sidebar.classList.remove("open");
+      atHome = false;
+      planning = null;
       if (incomingPrefs) savePrefs(incomingPrefs);
       refs.searchInput.value = "";
       refs.priorityFilter.value = "all";
@@ -1410,10 +1568,17 @@
     }
   }
 
-  function toast(message) {
+  function toast(message,undo = false) {
     const el = document.createElement("div");
     el.className = "toast";
     el.textContent = message;
+    if (undo) {
+      el.classList.add("undo-toast");
+      const button = document.createElement("button");
+      button.textContent = t("Annuler");
+      button.onclick = () => stepHistory();
+      el.appendChild(button);
+    }
     refs.toastContainer.appendChild(el);
     while (refs.toastContainer.children.length > 3) refs.toastContainer.firstElementChild.remove();
     setTimeout(() => {
@@ -1421,7 +1586,7 @@
       el.style.transform = "translateY(5px)";
       el.style.transition = "150ms ease";
       setTimeout(() => el.remove(), 170);
-    }, 2300);
+    }, undo ? 10000 : 2300);
   }
 
   const THEME_LABELS = {
@@ -1446,7 +1611,6 @@
 
   function toggleVisualEffects() {
     if (!savePrefs({...prefs, visualEffects: prefs.visualEffects === false})) return;
-    ambientSignature = "";
     applyTheme();
     toast(prefs.visualEffects === false ? t("Effets visuels et animations désactivés") : t("Effets visuels et animations activés"));
   }
@@ -1470,7 +1634,7 @@
     blocked:()=>Boolean(otherTab || document.querySelector('#ideaText').value || modalContext || taskSavePending || storageReadError || exportPending || importPending || taskDrag.busy || projectOrder.busy || studio.busy),
     apply:projects=>{
       const activeProjectId=projects.some(p=>p.id===state.activeProjectId)?state.activeProjectId:projects[0]?.id||null;
-      if(!saveState({...state,activeProjectId,projects}))return false;
+      if(!saveState({...state,activeProjectId,projects},false,"sync"))return false;
       studio.resetHistory();render();return true;
     }
   });
@@ -1479,7 +1643,9 @@
     if (project) setActiveProject(project.dataset.projectId);
   });
   refs.board.addEventListener("click", event => {
-    if (pocket?.handleCard(event)) return;
+    if (pocket.handleCard(event)) return;
+    const toggle = event.target.closest(".card-check");
+    if (toggle) return workspace.check(toggle.closest(".task-card").dataset.taskId);
     const add = event.target.closest("[data-add-status]");
     if (add) return openTaskModal(null, add.dataset.addStatus);
     const menu = event.target.closest(".task-menu");
@@ -1493,6 +1659,7 @@
   });
   refs.modalForm.addEventListener("input", event => {
     event.target.setCustomValidity?.("");
+    if (event.target.id==="taskDueDateField") $("taskStart")?.setCustomValidity("");
   });
   document.querySelector("#exportRecoveryBtn").addEventListener("click", () => {
     if (recoveryRaw != null) downloadJson(recoveryRaw, `flow-recovery-${todayISO()}.json`);
@@ -1506,26 +1673,59 @@
     refs.settingsPanel.scrollTop=0;
   };
   document.querySelector("#firstImport").onclick=()=>refs.importInput.click();
-  document.querySelector("#quickIdea").onsubmit=e=>{
-    e.preventDefault();
-    const input=document.querySelector("#ideaText"), title=input.value.trim(),p=getActiveProject();
-    if(!title||!p||importPending)return;
-    const task={id:uid("task"),title,description:"",status:"todo",priority:"medium",dueDate:"",createdAt:Date.now(),checklist:[]};
-    if(!saveProject(studio.add(p,task)))return;
-    input.value="";input.blur();refs.searchInput.value="";refs.priorityFilter.value="all";
-    render();refs.board.scrollLeft=0;pocket?.showCreated(task.id);toast(t("Tâche créée"));
+  function quickAdd(titles) {
+    const p = getActiveProject();
+    if (!titles.length || !p || importPending) return;
+    if (titles.some(title=>title.length>120)) {
+      toast(t("Limite chaque ligne à 120 caractères."));
+      return;
+    }
+    const tasks = titles.map(title => ({id:uid("task"),title,description:"",status:"todo",priority:"medium",dueDate:"",createdAt:Date.now(),checklist:[]}));
+    if (!saveProject(studio.append(p,tasks))) return;
+    $("ideaText").value = "";
+    pocket.setSearch(false,false);
+    render();
+    if (view === "checklist") $("ideaText").focus();
+    else {
+      $("ideaText").blur();
+      refs.board.scrollLeft=0;
+      pocket.showCreated(tasks.at(-1).id);
+      toast(t("Tâche créée"));
+    }
+  }
+  $("quickIdea").onsubmit = event => {
+    event.preventDefault();
+    const title = $("ideaText").value.trim();
+    if (title) quickAdd([title]);
   };
-  document.querySelector("#newProjectBtn").addEventListener("click", () => {refs.sidebar.classList.remove("open");openProjectModal();});
-  document.querySelector("#emptyCreateBtn").addEventListener("click", () => openProjectModal());
-  document.querySelector("#editProjectBtn").addEventListener("click", () => {
-    const project = getActiveProject();
-    if (project) openProjectModal(project.id);
-  });
-  document.querySelector("#deleteProjectBtn").addEventListener("click", deleteProject);
-  document.querySelector("#newTaskBtn").addEventListener("click", () => openTaskModal());
+  $("ideaText").onpaste = event => {
+    const text = event.clipboardData?.getData("text");
+    if (view !== "checklist" || !text || !/[\n\r]/.test(text)) return;
+    event.preventDefault();
+    const input = event.target;
+    quickAdd(FlowWorkspace.lines(input.value.slice(0,input.selectionStart)+text+input.value.slice(input.selectionEnd)));
+  };
+  for (const btn of document.querySelectorAll("[data-home]")) btn.onclick = showHome;
+  for (const btn of document.querySelectorAll("[data-list]")) btn.onclick = createList;
+  for (const btn of document.querySelectorAll("[data-note]")) btn.onclick = () => openPage(null,true);
+  $("newProjectBtn").onclick = $("emptyCreateBtn").onclick = () => {
+    refs.sidebar.classList.remove("open");
+    openProjectModal();
+  };
+  for (const btn of $("viewTabs").querySelectorAll("[data-view]")) {
+    btn.onclick = () => setActiveProject(state.activeProjectId,btn.dataset.view);
+  }
+  $("newTaskBtn").onclick = () => {
+    if (view === "pages") openPage();
+    else if (view === "checklist") {
+      pocket.setSearch(false);
+      $("ideaText").focus();
+      $("ideaText").scrollIntoView({block:"center"});
+    } else openTaskModal();
+  };
   document.querySelector("#closeModalBtn").addEventListener("click", closeModal);
   document.querySelector("#exportBtn").addEventListener("click", exportData);
-  document.querySelector("#importInput").addEventListener("change", e => importData(e.target.files?.[0]));
+  document.querySelector("#importInput").addEventListener("change", e => importData([...e.target.files]));
   refs.themeButtons.forEach(button => button.addEventListener("click", () => setBaseTheme(button.dataset.themeChoice)));
   refs.toneSwitch.addEventListener("click", toggleTone);
   refs.visualEffectsSwitch?.addEventListener("click", toggleVisualEffects);
@@ -1619,10 +1819,30 @@
       return;
     }
 
-    if (event.repeat || modalContext) return;
+    if (modalContext && (event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "s") {
+      event.preventDefault();
+      refs.modalForm.requestSubmit();
+      return;
+    }
+    if (event.repeat || modalContext || $("phoneDialog").open || importPending) return;
+    if ((event.ctrlKey || event.metaKey) && !event.defaultPrevented && !event.target.isContentEditable &&
+        !event.target.closest("input,textarea,select") && ["z","y"].includes(event.key.toLowerCase())) {
+      event.preventDefault();
+      stepHistory(event.shiftKey || event.key.toLowerCase() === "y");
+      return;
+    }
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
+      event.preventDefault();
+      showHome();
+      $("globalSearch").focus();
+      return;
+    }
     if (event.key === "/" && !document.activeElement?.isContentEditable && !["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement?.tagName)) {
       event.preventDefault();
-      refs.searchInput.focus();
+      if (planning) $("planSearch").focus();
+      else if (!getActiveProject()) $("globalSearch").focus();
+      else if (pocket.compact) pocket.setSearch(true);
+      else refs.searchInput.focus();
       return;
     }
 
@@ -1631,12 +1851,6 @@
       if (event.shiftKey) openProjectModal();
       else openTaskModal();
     }
-  });
-
-  let ambientResizeTimer = null;
-  window.addEventListener("resize", () => {
-    clearTimeout(ambientResizeTimer);
-    ambientResizeTimer = setTimeout(() => refreshAmbientEffects(), 180);
   });
 
   document.addEventListener("visibilitychange", () => {
@@ -1663,22 +1877,52 @@
     }, midnight - now + 50);
   }
 
-  const pocket = window.FlowPocket?.attach({t,escapeHtml,priorityLabel,projectStats,dueInfo,cachedPreview,
-    statuses:STATUSES,project:getActiveProject,moveTask,openTaskModal,render});
+  const productivity = FlowProductivity.attach({t,esc:escapeHtml,statuses:STATUSES});
+  const planner = FlowPlanner.attach({t,esc:escapeHtml,all:()=>state.projects,activeId:()=>state.activeProjectId,
+    statuses:STATUSES,priority:priorityLabel,today:todayISO,show:showPlanning,batch:editBatch,
+    edit:(id,project,date)=>openTaskModal(id,"todo",null,project,date)});
+  $("plannerBtn").onclick = () => {
+    if (planning) showHome();
+    else planner.reset(getActiveProject()?.id);
+  };
+  const pages = FlowPages.attach({t,esc:escapeHtml,icon,open:openPage,close:closeModal});
+  const workspace = FlowWorkspace.attach({t,esc:escapeHtml,icon,all:()=>state.projects,active:getActiveProject,
+    save:saveProject,refresh:render,openTask:openTaskModal,showProject:setActiveProject,openPage,dueInfo,stats:projectStats,today:todayISO,statuses:STATUSES});
+  const pocket = FlowPocket.attach({t,escapeHtml,priorityLabel,projectStats,dueInfo,cachedPreview,
+    statuses:STATUSES,project:getActiveProject,moveTask,openTaskModal,render,check:workspace.check,
+    editProject:openProjectModal,deleteProject,fromTemplate,showHome,view:()=>view,tags:renderTags});
   if (!storageReadError && !localStorage.getItem(STORAGE_KEY)) saveState();
   render();
   if (!isNeutralinoShell) window.FlowUpdates?.browserMode();
   if(window.FlowMobile)window.addEventListener("storage",event=>{
     if(event.key!==STORAGE_KEY || event.newValue===event.oldValue)return;
-    if(!modalContext && !importPending && !exportPending && !document.querySelector("#ideaText").value &&
+    if(!modalContext && !importPending && !exportPending && !quickDrafts.size && !$("ideaText").value &&
         !document.querySelector("#token").value && !document.querySelector("#phrase").value){
       location.reload();return;
     }
     otherTab=true;
     showStorageError("Un autre onglet a modifié Flow. Recharge la page avant de continuer.");
   });
+  const action = launchParams.get("action");
+  if (action) history.replaceState(null,"",location.pathname);
+  if (window.FlowMobile) navigation = FlowNavigation.attach({
+    route, restore:target => {
+      if (!target.id && target.view) showPlanning(target.view);
+      else if (!target.id || !setActiveProject(target.id,target.view)) showHome();
+    },
+    closeHomeFilter: workspace.clearFilter,closeModal,closeSearch:()=>pocket.setSearch(false),toggleFocus:togglePromptFocusMode
+  });
   sync.start();
-  pocket?.launch();
+  if (action === "shopping") createList();
+  else if (action === "note") openPage(null,true);
+  else if (action === "task" || action === "idea") {
+    if (!getActiveProject()) openProjectModal();
+    else if (action === "task") openTaskModal();
+    else {
+      if (view !== "checklist") setActiveProject(state.activeProjectId,"columns");
+      $("ideaText").focus();
+    }
+  }
   scheduleCalendarRefresh();
   if (migratedLegacyData) {
     setTimeout(() => toast(t("Données de ta version précédente récupérées")), 350);

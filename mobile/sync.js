@@ -50,13 +50,20 @@
       conflicts++;
       return [b,{...a,id:uid("task"),title:(copyLabel+a.title).slice(0,120),point:a.point?{x:a.point.x,y:Math.min(1e6,a.point.y+150)}:undefined}];
     }
+    function page(old,a,b) {
+      const result=fields(old,a,b,[]);
+      if(!result.collision)return [result.row];
+      conflicts++;
+      return [b,{...a,id:uid("page"),title:(copyLabel+a.title).slice(0,120)}];
+    }
     const projects=list(base,local,remote,(old,a,b)=>{
-      const {row,collision}=fields(old,a,b,["tasks","links","strokes"]);
+      const {row,collision}=fields(old,a,b,["tasks","links","strokes","pages"]);
       if(collision){
         conflicts++;
         return [b,{...a,id:uid("project"),name:(copyLabel+a.name).slice(0,80)}];
       }
       row.tasks=list(old.tasks,a.tasks,b.tasks,task);
+      if(a.pages||b.pages)row.pages=list(old.pages,a.pages,b.pages,page);
       if(a.links||b.links)row.links=list(old.links,a.links,b.links,null,edge);
       if(a.strokes||b.strokes)row.strokes=list(old.strokes,a.strokes,b.strokes);
       return [row];

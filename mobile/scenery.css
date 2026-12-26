@@ -1,0 +1,75 @@
+/* One animated illustration per theme, clipped to the cover, away from controls. */
+.panorama {
+  --sky:#151945; --ridge:#493b92; --wood:#302577; --island:#191946; --near:#0d1021;
+  overflow:hidden; pointer-events:none; contain:paint;
+}
+[data-tone=light] .panorama { --sky:#7d92ff; --ridge:#6361bc; --wood:#464b9d; --island:#373e85; --near:#25265d }
+[data-ui=peaceful] .panorama {
+  --sky:#664776; --ridge:#546477; --wood:#29535a; --island:#183d46; --near:#102932;
+}
+[data-theme=peaceful-light] .panorama {
+  --sky:#92d2e4; --ridge:#628e90; --wood:#397879; --island:#1f595d; --near:#163f46;
+}
+[data-ui=cyberpunk] .panorama { --sky:#0e092b }
+[data-theme=cyberpunk-light] .panorama { --sky:#6672ed }
+.panorama svg { width:100%; height:100%; display:block }
+.home .panorama { position:relative; height:clamp(215px,24vw,390px); }
+.home .panorama::after {
+  content:""; position:absolute; inset:0;
+  background:linear-gradient(transparent 65%,var(--bg) 100%);
+}
+#overview .panorama {
+  position:absolute; inset:0 0 0 auto; width:clamp(560px,68%,850px); z-index:-1;
+  mask-image:linear-gradient(to right,transparent,#000 45%);
+}
+.panorama .spark { animation:twinkle 5.3s ease-in-out infinite alternate }
+.panorama .aurora { animation:curtain 14s ease-in-out infinite alternate; transform-origin:50% 0 }
+.panorama .haze { animation:breeze 27s ease-in-out infinite alternate }
+.panorama .ripples { animation:shimmer 4.5s ease-in-out infinite alternate }
+.panorama .smoke { animation:smoke 5s ease-out infinite }
+.panorama .meteor { opacity:0; animation:meteor 12s ease-in-out 2s infinite }
+.panorama .birds { animation:glide 14s ease-in-out infinite alternate }
+.panorama .petal { animation:float-down 15s ease-in-out infinite; transform-box:fill-box; transform-origin:center }
+.panorama .grid-flight { animation:approach 3.2s linear infinite; transform-origin:600px 245px }
+.panorama .traffic { animation:traffic 5s cubic-bezier(.36,.1,.55,.88) infinite }
+.panorama .reverse { animation-direction:reverse; animation-duration:7s }
+@keyframes twinkle { from {opacity:.25} to {opacity:.95} }
+@keyframes curtain {
+  from { transform:translateX(-4%) skewX(5deg) scaleY(.86); opacity:.64 }
+  to { transform:translateX(6%) skewX(-5deg) scaleY(1.05); opacity:.93 }
+}
+@keyframes breeze { to { transform:translateX(6%) } }
+@keyframes shimmer { from { opacity:.9 } to { transform:translateX(13px); opacity:.35 } }
+@keyframes smoke { 0% { opacity:0 } 36% { opacity:.9 } 100% { transform:translate(6px,-18px); opacity:0 } }
+@keyframes meteor {
+  0%,12%,100% { opacity:0 } 5% { opacity:1 } 12%,100% { transform:translate(-220px,107px) }
+}
+@keyframes glide { 50% { transform:translate(-38px,12px) } 100% { transform:translate(-79px,-7px) } }
+@keyframes float-down {
+  0% { opacity:0 } 15%,78% { opacity:1 }
+  42% { transform:translate(70px,65px) rotate(114deg) }
+  75% { transform:translate(52px,127px) rotate(220deg) }
+  100% { transform:translate(90px,210px) rotate(320deg); opacity:0 }
+}
+@keyframes approach {
+  0%,100% { opacity:.2 } 50% { opacity:.65 } to { transform:scaleY(1.25) }
+}
+@keyframes traffic { from {transform:translateX(-100%)} to {transform:translateX(100%)} }
+
+/* Interaction feedback stays short and uses the same motion preference as the scene. */
+@media (prefers-reduced-motion:no-preference) {
+  html[data-effects=on] :is(#projectChecklist,#pages,#studio,#board,.home-content) { animation:lift-in .24s ease-out }
+  html[data-effects=on] :is(.modal,#settingsPanel,#phoneDialog[open]) { animation:lift-in .22s cubic-bezier(.17,.8,.25,1) }
+  html[data-effects=on].pocket .sidebar.open { animation:slide-in .22s ease-out }
+  html[data-effects=on] .list-item [aria-checked=true] .pi { animation:tick .25s ease-out }
+}
+@keyframes lift-in { from { transform:translateY(9px); opacity:0 } }
+@keyframes slide-in { from { transform:translateX(-45px); opacity:0 } }
+@keyframes tick { from { transform:scale(.6) } 65% { transform:scale(1.15) } }
+
+.pocket .home .panorama { height:clamp(185px,28svh,260px) }
+.pocket #overview .panorama { width:100%; mask-image:linear-gradient(to right,transparent, #0009 47%, #000 94%) }
+@media (max-height:570px) { .pocket .home .panorama { height:128px } }
+@media (min-width:861px) {
+  html:not(.no-projects) .home .panorama { height:clamp(152px,16vw,258px) }
+}

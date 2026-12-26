@@ -15,10 +15,29 @@
     }
 
     function setZone(zone) {
-      if (drag.zone === zone) return;
-      drag.zone?.classList.remove("drag-over");
-      drag.zone = zone;
-      zone?.classList.add("drag-over");
+      if (drag.zone !== zone) {
+        drag.zone?.classList.remove("drag-over");
+        drag.zone = zone;
+        zone?.classList.add("drag-over");
+        drag.targets = zone ? Array.from(zone.querySelectorAll(".task-card")).filter(card => card !== drag.card) : [];
+      }
+      let before = null;
+      if (zone) {
+        // Cards are stacked in DOM order. Measure only the midpoints we need.
+        let low = 0, high = drag.targets.length;
+        while (low < high) {
+          const mid = (low + high) >>> 1;
+          const rect = drag.targets[mid].getBoundingClientRect();
+          if (drag.y < rect.y + rect.height/2) high = mid;
+          else low = mid + 1;
+        }
+        before = drag.targets[low] || null;
+      }
+      if (before !== drag.before) {
+        drag.before?.removeAttribute("data-insert");
+        before?.setAttribute("data-insert","");
+        drag.before = before;
+      }
     }
 
     function zoneAt(x, y) {
@@ -67,6 +86,7 @@
       cancelAnimationFrame(frame);
       frame = 0;
       previousTime = 0;
+      finished.before?.removeAttribute("data-insert");
       finished.ghost?.remove();
       finished.card.classList.remove("dragging");
       finished.zone?.classList.remove("drag-over");
@@ -79,7 +99,7 @@
         setTimeout(() => { skipClick = false; }, 0);
       }
       if (commit && finished.active && finished.zone) {
-        onDrop(finished.card.dataset.taskId, finished.zone.dataset.status);
+        onDrop(finished.card.dataset.taskId, finished.zone.dataset.status, {before:finished.before?.dataset.taskId});
       }
     }
 
@@ -124,7 +144,10 @@
     board.addEventListener("pointerup", event => {
       if (!drag || event.pointerId !== drag.pointerId) return;
       // Hit-test again: scrolling can change the destination without a mouse move.
-      if (drag.active) setZone(zoneAt(event.clientX, event.clientY));
+      if (drag.active) {
+        drag.y = event.clientY;
+        setZone(zoneAt(event.clientX, event.clientY));
+      }
       finish(true);
     });
     board.addEventListener("pointercancel", cancel);

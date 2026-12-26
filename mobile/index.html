@@ -14,34 +14,26 @@
   <link rel="stylesheet" href="styles.css" />
   <link rel="stylesheet" href="studio.css" />
   <link rel="stylesheet" href="pocket.css" />
+  <link rel="stylesheet" href="workspace.css" />
+  <link rel="stylesheet" href="scenery.css" />
+  <link rel="stylesheet" href="planner.css" />
 </head>
 <body>
-  <div class="cyber-grid" aria-hidden="true"></div>
-  <div class="glitch-overlay" aria-hidden="true"></div>
-  <div class="peaceful-vines" aria-hidden="true">
-    <span class="vine vine-1"></span>
-    <span class="vine vine-2"></span>
-    <span class="vine vine-3"></span>
-    <span class="vine vine-4"></span>
-  </div>
-  <div id="ambientParticles" class="ambient-particles" aria-hidden="true"></div>
   <div class="app-shell">
     <aside class="sidebar">
       <div class="brand-row">
-        <div class="brand-mark" aria-hidden="true">
-          <img src="assets/flow-logo.svg" width="36" height="36" alt="" />
-        </div>
-        <div>
-          <div class="brand-name">Flow</div>
-          <div class="brand-subtitle" data-i18n="ESPACE DE PROJETS">ESPACE DE PROJETS</div>
-        </div>
+        <button class="brand" type="button" data-home data-i18n-aria-label="Accueil">
+          <img src="assets/flow-logo.svg" width="38" height="38" alt="" />Flow
+        </button>
         <button class="icon-button mobile-only" id="closeSidebarBtn" type="button" aria-label="Fermer le menu" data-i18n-aria-label="Fermer le menu">×</button>
       </div>
 
-      <button class="primary-button full-width" id="newProjectBtn" type="button">
-        <span class="btn-icon">＋</span>
-        <span data-i18n="Nouveau projet">Nouveau projet</span>
-      </button>
+      <div class="side-actions">
+        <button type="button" data-home><i data-icon="home"></i><span data-i18n="Accueil"></span></button>
+        <button type="button" id="newProjectBtn"><i data-icon="columns"></i><span data-i18n="Nouveau projet"></span></button>
+        <button type="button" data-list><i data-icon="basket"></i><span data-i18n="Liste de courses"></span></button>
+        <button type="button" data-note><i data-icon="page"></i><span data-i18n="Nouvelle note"></span></button>
+      </div>
 
       <div class="sidebar-section">
         <div class="section-label-row">
@@ -55,7 +47,7 @@
         <button class="ghost-button full-width compact" id="exportBtn" type="button" data-i18n="Exporter les données">Exporter les données</button>
         <label class="ghost-button full-width compact file-label" role="button" tabindex="0" id="importLabel">
           <span data-i18n="Importer les données">Importer les données</span>
-          <input id="importInput" type="file" accept="application/json,.json" hidden />
+          <input id="importInput" type="file" multiple accept="application/json,.json,.csv,text/csv,.md,.markdown,text/markdown" hidden />
         </label>
         <div id="saveStatus" class="save-status" role="status" aria-live="polite"><span data-i18n="Données enregistrées localement">Données enregistrées localement</span></div>
         <div class="local-note">
@@ -65,14 +57,18 @@
       </div>
     </aside>
 
+    <button id="shade" tabindex="-1" aria-hidden="true"></button>
     <main class="main-area">
       <header class="topbar" id="nativeDragRegion">
         <div class="topbar-left">
           <button class="icon-button mobile-only" id="openSidebarBtn" type="button" aria-label="Ouvrir le menu" data-i18n-aria-label="Ouvrir le menu">☰</button>
+          <button class="brand" type="button" data-home data-i18n-aria-label="Accueil">
+            <img src="assets/flow-logo.svg" width="36" height="36" alt="" />Flow
+          </button>
           <div class="breadcrumb">
-            <span data-i18n="Espace de travail">Espace de travail</span>
-            <span class="separator">/</span>
-            <strong id="breadcrumbProject"><span data-i18n="Projet">Projet</span></strong>
+            <button type="button" data-home data-i18n="Accueil"></button>
+            <i data-icon="right"></i>
+            <strong id="breadcrumbProject"></strong>
           </div>
         </div>
 
@@ -110,6 +106,9 @@
             </button>
           </div>
 
+          <button class="plain" id="phoneSearch" data-i18n-aria-label="Rechercher" aria-pressed="false"><i data-icon="search"></i></button>
+          <button class="plain" id="plannerBtn" data-i18n-title="Planning" data-i18n-aria-label="Planning"><i data-icon="calendar"></i><span data-i18n="Planning"></span></button>
+          <button class="plain" id="syncJump" data-i18n-aria-label="Synchronisation" data-i18n-title="Synchronisation"><i data-icon="sync"></i><i class="indicator"></i></button>
           <button class="icon-button" id="settingsBtn" type="button" title="Options" data-i18n-title="Options" aria-label="Ouvrir les options" data-i18n-aria-label="Ouvrir les options">⚙</button>
 
           <button class="icon-button" id="commandBtn" type="button" title="Raccourcis clavier" data-i18n-title="Raccourcis clavier" aria-label="Afficher les raccourcis" data-i18n-aria-label="Afficher les raccourcis">⌘</button>
@@ -127,77 +126,120 @@
         <button id="exportRecoveryBtn" class="ghost-button compact" type="button" data-i18n="Exporter les données originales">Exporter les données originales</button>
       </div>
 
-      <section id="emptyState" class="empty-state hidden">
-        <div class="empty-orbit" aria-hidden="true"><span></span></div>
-        <h1 data-i18n="Aucun projet">Aucun projet</h1>
-        <p data-i18n="Crée ton premier espace de travail pour commencer à organiser tes étapes.">Crée ton premier espace de travail pour commencer à organiser tes étapes.</p>
-        <button class="primary-button" id="emptyCreateBtn" type="button" data-i18n="Créer un projet">Créer un projet</button>
-        <div class="first-actions">
-          <button type="button" class="ghost-button" id="firstSync" data-i18n="Relier un appareil">Relier un appareil</button>
-          <button type="button" class="ghost-button" id="firstImport" data-i18n="Importer les données">Importer les données</button>
+      <section id="emptyState" class="home hidden">
+        <div class="panorama" aria-hidden="true"></div>
+        <div class="home-content">
+          <h1 tabindex="-1"></h1>
+          <div class="launchers">
+            <button type="button" id="emptyCreateBtn">
+              <i data-icon="columns"></i>
+              <span><strong data-i18n="Nouveau projet"></strong><small data-i18n="Tableau, tâches et échéances"></small></span>
+              <i data-icon="right"></i>
+            </button>
+            <button type="button" data-list>
+              <i data-icon="basket"></i>
+              <span><strong data-i18n="Liste de courses"></strong><small data-i18n="Ajouter et cocher des articles"></small></span>
+              <i data-icon="right"></i>
+            </button>
+            <button type="button" data-note>
+              <i data-icon="page"></i>
+              <span><strong data-i18n="Nouvelle note"></strong><small data-i18n="Écrire dans une page libre"></small></span>
+              <i data-icon="right"></i>
+            </button>
+          </div>
+          <div id="library">
+            <div class="search-wrap">
+              <span class="search-icon" data-icon="search"></span>
+              <input id="globalSearch" type="search" data-i18n-aria-label="Tout rechercher" data-i18n-placeholder="Projets, tâches, étiquettes, pages…" autocomplete="off" />
+            </div>
+            <div class="library-tabs">
+              <button type="button" data-scope="all" aria-pressed="true" data-i18n="Tout"></button>
+              <button type="button" data-scope="today" aria-pressed="false" data-i18n="Aujourd’hui"></button>
+              <button type="button" data-scope="due" aria-pressed="false" data-i18n="Échéances"></button>
+            </div>
+            <div id="results"></div>
+          </div>
+          <div class="first-actions">
+            <button type="button" id="firstSync"><i data-icon="sync"></i><span data-i18n="Relier un appareil"></span></button>
+            <button type="button" id="firstImport"><i data-icon="import"></i><span data-i18n="Importer un fichier"></span></button>
+          </div>
         </div>
       </section>
 
-      <section id="workspace" class="workspace">
-        <div class="project-hero">
-          <div class="project-title-wrap">
-            <div class="project-kicker">
-              <span class="project-accent-dot" id="projectAccentDot"></span>
-              <span data-i18n="PROJET ACTIF">PROJET ACTIF</span>
-            </div>
-            <div class="title-row">
-              <div>
-                <h1 id="projectTitle"><span data-i18n="Projet">Projet</span></h1>
-                <p id="projectDescription" class="project-description"></p>
-              </div>
-              <div class="title-actions">
-                <button class="ghost-button compact" id="editProjectBtn" type="button" data-i18n="Modifier">Modifier</button>
-                <button class="danger-button compact" id="deleteProjectBtn" type="button" data-i18n="Supprimer">Supprimer</button>
-              </div>
-            </div>
-          </div>
-
-          <div class="progress-panel">
-            <div class="progress-copy">
-              <span data-i18n="Progression globale">Progression globale</span>
-              <strong id="projectProgressText">0%</strong>
-            </div>
-            <div class="progress-track" aria-label="Progression du projet" data-i18n-aria-label="Progression du projet">
-              <div id="projectProgressBar" class="progress-fill"></div>
-            </div>
+      <section id="planner" hidden>
+        <div class="plan-line">
+          <h1 data-i18n="Planning"></h1>
+          <button class="ghost-button" id="csv" data-i18n-title="Exporter en CSV"><i data-icon="download"></i>CSV</button>
+        </div>
+        <nav class="plan-tabs" data-i18n-aria-label="Vues du planning">
+          <button data-plan="table" data-i18n="Table"></button>
+          <button data-plan="calendar" data-i18n="Calendrier"></button>
+          <button data-plan="timeline" data-i18n="Chronologie"></button>
+          <button data-plan="dashboard" data-i18n="Bilan"></button>
+        </nav>
+        <div class="plan-filters">
+          <select class="select-control" id="planProject" data-i18n-aria-label="Projet"></select>
+          <select class="select-control" id="planStatus" data-i18n-aria-label="ÉTAPE"></select>
+          <div class="search-wrap"><span class="search-icon" data-icon="search"></span>
+            <input id="planSearch" type="search" data-i18n-placeholder="Tâche, responsable, champ…" data-i18n-aria-label="Rechercher" autocomplete="off">
           </div>
         </div>
+        <details id="planOptions">
+          <summary><span data-i18n="Filtres et vues"></span> <span id="filterCount"></span></summary>
+          <div class="plan-filters">
+            <select class="select-control" id="planPriority" data-i18n-aria-label="PRIORITÉ"></select>
+            <select class="select-control" id="planOwner" data-i18n-aria-label="Responsable"></select>
+            <select class="select-control" id="planTag" data-i18n-aria-label="Étiquettes"></select>
+          </div>
+          <div class="plan-actions">
+            <button type="button" class="ghost-button" id="saveView" data-i18n="Enregistrer la vue"></button>
+            <button type="button" class="ghost-button" id="resetView" data-i18n="Effacer les filtres"></button>
+          </div>
+          <div id="savedViews"></div>
+          <details id="batchEdit">
+            <summary id="batchCount"></summary>
+            <form>
+              <select id="batchAction" class="select-control" data-i18n-aria-label="Action">
+                <option value="status" data-i18n="Étape"></option>
+                <option value="priority" data-i18n="Priorité"></option>
+                <option value="owner" data-i18n="Responsable"></option>
+                <option value="tag" data-i18n="Ajouter une étiquette"></option>
+                <option value="dueDate" data-i18n="Échéance"></option>
+              </select>
+              <span id="batchValue"></span>
+              <button type="submit" class="ghost-button" data-i18n="Appliquer"></button>
+            </form>
+          </details>
+        </details>
+        <div id="planResults"></div>
+      </section>
 
-        <div class="stats-grid">
-          <article class="stat-card">
-            <span class="stat-label" data-i18n="TÂCHES">TÂCHES</span>
-            <strong id="statTasks">0</strong>
-            <span class="stat-meta" data-i18n="au total">au total</span>
-          </article>
-          <article class="stat-card">
-            <span class="stat-label" data-i18n="TERMINÉES">TERMINÉES</span>
-            <strong id="statDone">0</strong>
-            <span id="statDoneMeta" class="stat-meta"><span data-i18n="0% du projet">0% du projet</span></span>
-          </article>
-          <article class="stat-card">
-            <span class="stat-label" data-i18n="EN COURS">EN COURS</span>
-            <strong id="statInProgress">0</strong>
-            <span class="stat-meta" data-i18n="tâches actives">tâches actives</span>
-          </article>
-          <article class="stat-card">
-            <span class="stat-label" data-i18n="DEADLINE">DEADLINE</span>
-            <strong id="statDeadline">—</strong>
-            <span id="statDeadlineMeta" class="stat-meta"><span data-i18n="aucune échéance">aucune échéance</span></span>
-          </article>
-        </div>
+      <section id="workspace" class="workspace hidden">
+        <header id="overview">
+          <div class="panorama" aria-hidden="true"></div>
+          <div class="p-overview-copy">
+            <button id="switchProject"><i></i><span></span><i data-icon="down"></i></button>
+            <h1 id="projectTitle" tabindex="-1"></h1>
+            <p id="projectDescription"></p>
+            <div id="phoneSummary"></div>
+          </div>
+          <button id="projectMenu" data-i18n-aria-label="Paramètres du projet"><i data-icon="more"></i></button>
+          <div id="completion">
+            <svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="27"/><circle id="p-value" cx="32" cy="32" r="27" pathLength="100"/></svg>
+            <strong></strong>
+          </div>
+        </header>
+        <div id="canvasName"><button><i data-icon="folder"></i><strong></strong><i data-icon="down"></i></button></div>
 
         <div class="toolbar">
-          <div class="mode-tabs">
-            <button type="button" id="columnsMode" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M3 4h4v16H3zM10 4h4v11h-4zM17 4h4v14h-4z"/></svg><span data-i18n="Colonnes">Colonnes</span></button>
-            <button type="button" id="mapMode" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="2" y="3" width="8" height="7" rx="2"/><rect x="14" y="14" width="8" height="7" rx="2"/><path d="M6 10v5q0 3 3 3h5"/></svg><span data-i18n="Tableau libre">Tableau libre</span></button>
-          </div>
+          <nav class="mode-tabs" id="viewTabs" data-i18n-aria-label="Vues du projet">
+            <button type="button" id="columnsMode" data-view="columns"><i data-icon="columns"></i><span data-i18n="Tâches"></span></button>
+            <button type="button" id="checklistMode" data-view="checklist"><i data-icon="tasks"></i><span data-i18n="Checklist"></span></button>
+            <button type="button" id="mapMode" data-view="map"><i data-icon="map"></i><span data-i18n="Canevas"></span></button>
+            <button type="button" id="pagesMode" data-view="pages"><i data-icon="page"></i><span data-i18n="Pages"></span></button>
+          </nav>
           <div class="search-wrap">
-            <span class="search-icon">⌕</span>
+            <span class="search-icon" data-icon="search"></span>
             <input id="searchInput" type="search" placeholder="Rechercher une tâche…" data-i18n-placeholder="Rechercher une tâche…" autocomplete="off" />
           </div>
           <div class="toolbar-group">
@@ -207,17 +249,29 @@
               <option value="medium" data-i18n="Moyenne">Moyenne</option>
               <option value="low" data-i18n="Basse">Basse</option>
             </select>
-            <button class="primary-button compact" id="newTaskBtn" type="button">
-              <span class="btn-icon">＋</span>
-              <span data-i18n="Nouvelle tâche">Nouvelle tâche</span>
-            </button>
+            <button class="primary-button compact" id="newTaskBtn" type="button"><i data-icon="plus"></i><span></span></button>
           </div>
         </div>
-
         <form id="quickIdea">
-          <input id="ideaText" required maxlength="120" type="text" enterkeyhint="send" autocomplete="off" data-i18n-placeholder="Noter une idée…" data-i18n-aria-label="Noter une idée…"/>
-          <button class="primary-button compact" data-i18n-aria-label="Ajouter une tâche">＋</button>
+          <i data-icon="plus"></i>
+          <input id="ideaText" required maxlength="120" type="text" enterkeyhint="send" autocomplete="off"/>
+          <button type="submit" class="primary-button compact" data-i18n-aria-label="Ajouter"><i data-icon="send"></i></button>
         </form>
+
+        <details id="mirrors" class="advanced" hidden open>
+          <summary data-i18n="Cartes en miroir"></summary>
+          <div></div>
+        </details>
+        <section id="projectChecklist" hidden>
+          <div class="list-tools">
+            <strong id="leftCount" role="status"></strong>
+            <button type="button" id="toggleDone" aria-pressed="false"></button>
+            <button type="button" id="resetDone" data-i18n="Tout décocher"></button>
+          </div>
+          <div id="items"></div>
+          <p id="listHint" class="blank-hint"></p>
+        </section>
+        <section id="pages" hidden></section>
         <section id="studio" class="hidden">
           <div id="surface" tabindex="0" data-i18n-aria-label="Tableau libre">
             <div id="plane"><svg id="ink" width="1" height="1" overflow="visible"></svg><div id="nodes"></div></div>
@@ -226,6 +280,8 @@
           <div id="mapHint" role="status"></div>
           <div id="zoomTools"><button id="zoomOut" data-i18n-aria-label="Zoom arrière">−</button><button id="fit" data-i18n-title="Tout afficher">100%</button><button id="zoomIn" data-i18n-aria-label="Zoom avant">+</button></div>
         </section>
+        <div id="taskBar"><h2></h2><button id="layout" class="plain"></button></div>
+        <div id="stageChips"></div><div id="noMatch" hidden></div>
         <div id="board" class="board" aria-label="Tableau Kanban" data-i18n-aria-label="Tableau Kanban"></div>
       </section>
     </main>
@@ -253,7 +309,10 @@
     <div class="shortcut-row"><span data-i18n="Nouveau projet">Nouveau projet</span><kbd>Ctrl</kbd><span>+</span><kbd>Shift</kbd><span>+</span><kbd>N</kbd></div>
     <div class="shortcut-row"><span data-i18n="Fermer une fenêtre">Fermer une fenêtre</span><kbd>Esc</kbd></div>
     <div class="shortcut-row"><span data-i18n="Rechercher">Rechercher</span><kbd>/</kbd></div>
-    <div class="shortcut-row"><span data-i18n="Plein écran">Plein écran</span><kbd>F11</kbd></div>
+    <div class="shortcut-row"><span data-i18n="Tout rechercher"></span><kbd>Ctrl</kbd><span>+</span><kbd>K</kbd></div>
+    <div class="shortcut-row"><span data-i18n="Enregistrer"></span><kbd>Ctrl</kbd><span>+</span><kbd>S</kbd></div>
+    <div class="shortcut-row"><span data-i18n="Annuler"></span><kbd>Ctrl</kbd><span>+</span><kbd>Z</kbd></div>
+    <div class="shortcut-row"><span data-i18n="Rétablir"></span><kbd>Ctrl</kbd><span>+</span><kbd>Shift</kbd><span>+</span><kbd>Z</kbd></div>
   </div>
 
   <div id="settingsPanel" class="settings-panel hidden" role="dialog" aria-modal="false" aria-labelledby="settingsPanelTitle">
@@ -265,6 +324,13 @@
       <button class="icon-button" id="closeSettingsBtn" type="button" aria-label="Fermer les options" data-i18n-aria-label="Fermer les options">×</button>
     </div>
 
+    <section id="editHistory" hidden>
+      <strong data-i18n="Modifications de cette session"></strong>
+      <div>
+        <button id="undoEdit" class="ghost-button compact" type="button" data-i18n="Annuler"></button>
+        <button id="redoEdit" class="ghost-button compact" type="button" data-i18n="Rétablir"></button>
+      </div>
+    </section>
     <details class="sync-settings">
       <summary><span data-i18n="Synchronisation">Synchronisation</span> <small id="syncStatus" role="status"></small></summary>
         <div id="nearby">
@@ -306,15 +372,11 @@
     <div class="settings-row">
       <div class="settings-copy">
         <strong data-i18n="Effets visuels &amp; animations">Effets visuels & animations</strong>
-        <span data-i18n="Active les pétales et feuilles, glitchs, halos, mouvements décoratifs et transitions de l’interface.">Active les pétales et feuilles, glitchs, halos, mouvements décoratifs et transitions de l’interface.</span>
+        <span data-i18n="Anime le paysage et les transitions de l’interface."></span>
       </div>
       <button class="settings-toggle" id="visualEffectsSwitch" type="button" role="switch" aria-checked="true" aria-label="Activer ou désactiver les effets visuels et animations" data-i18n-aria-label="Activer ou désactiver les effets visuels et animations">
         <span class="settings-toggle-track"><span class="settings-toggle-knob"></span></span>
       </button>
-    </div>
-
-    <div class="settings-note" data-i18n="Désactivé : l’interface et toutes les fonctions restent identiques, mais les décorations animées sont supprimées et les transitions deviennent instantanées.">
-      Désactivé : l’interface et toutes les fonctions restent identiques, mais les décorations animées sont supprimées et les transitions deviennent instantanées.
     </div>
 
     <div class="settings-divider"></div>
@@ -347,6 +409,13 @@
 
   <script src="i18n.js"></script>
   <script src="mobile.js"></script>
+  <script src="scenery.js"></script>
+  <script src="navigation.js"></script>
+  <script src="pages.js"></script>
+  <script src="imports.js"></script>
+  <script src="productivity.js"></script>
+  <script src="planner.js"></script>
+  <script src="workspace.js"></script>
   <script src="pocket.js"></script>
   <script src="attachments.js"></script>
   <script src="data.js"></script>
